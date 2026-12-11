@@ -1,0 +1,38 @@
+# K-Mail 文档站
+
+[在线文档](https://k-mail-docs.kyxjames23.workers.dev/) · [部署教程](https://k-mail-docs.kyxjames23.workers.dev/guide/deploy) · [迁移指南](https://k-mail-docs.kyxjames23.workers.dev/guide/migration) · [Agent 提示词](https://k-mail-docs.kyxjames23.workers.dev/guide/agent)
+
+这里是 [K-Mail](https://github.com/james-6-23/k-mail) 的独立中英文文档仓库。VitePress 构建静态页面和 Markdown 提示词，Cloudflare Workers 只托管 `.vitepress/dist/`，不需要邮箱 API、D1 或 KV。
+
+可以将[迁移助手](https://k-mail-docs.kyxjames23.workers.dev/prompt.md)或[新站部署提示词](https://k-mail-docs.kyxjames23.workers.dev/prompts/deploy.md)直接交给能够读取网址的 Agent。
+
+## 本地开发
+
+使用 Node.js 24 和 pnpm 12。在项目父目录克隆文档仓库，无需同时安装邮箱主站：
+
+```sh
+git clone https://github.com/james-6-23/k-mail-docs.git
+cd k-mail-docs
+pnpm install --frozen-lockfile
+pnpm run dev
+```
+
+## 构建和发布文档站
+
+在 `k-mail-docs` 仓库根目录执行。首次使用 Wrangler 时先运行 `pnpm exec wrangler login`。
+
+```sh
+pnpm run build
+pnpm exec wrangler deploy --dry-run --config wrangler.jsonc
+pnpm exec wrangler whoami
+pnpm run deploy
+```
+
+最后一条命令会重新构建，并按 `wrangler.jsonc` 发布到独立的 `k-mail-docs` Worker。部署邮箱主站和收信子站的命令请在 [k-mail](https://github.com/james-6-23/k-mail) 仓库中执行。
+
+## 内容维护
+
+- `src/guide/` 和 `src/en/guide/`：中英文指南。新增页面时同步维护 `.vitepress/config.mts` 中的导航。
+- `.vitepress/prompts.ts`：Agent 提示词的唯一来源。构建生成 `/prompt.md`（迁移助手）、`/prompts/{deploy,move,upgrade,convert}.md` 及对应的 `/en/` 版本。
+- `.vitepress/theme/AgentPrompt.vue`：任务选择、复制文本、复制链接和预览。`src/public/_headers` 设置 Markdown 的响应类型。
+- `src/public/` 中的文件会原样公开，请只存放可公开的站点资源。

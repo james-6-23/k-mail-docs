@@ -1,0 +1,43 @@
+---
+layout: home
+title: K-Mail · 部署与迁移指南
+titleTemplate: false
+hero:
+  name: K-Mail
+  text: 从域名到收件箱
+  tagline: 在 Cloudflare Workers 上搭建自己的域名邮箱，或将现有账号、邮件和附件迁到 K-Mail。
+  image:
+    src: /hero.svg
+    alt: K-Mail 信封
+  actions:
+    - theme: brand
+      text: 快速开始
+      link: /guide/quick-start
+    - theme: alt
+      text: 迁移指南
+      link: /guide/migration
+    - theme: alt
+      text: Agent 提示词
+      link: /guide/agent
+features:
+  - icon: { src: /dashboard.svg, alt: '' }
+    title: 控制台部署
+    details: 不用命令行。通过 Cloudflare 连接 GitHub，配置管理员和运行时变量。
+    link: /guide/deploy
+    linkText: 按界面操作
+  - icon: { src: /terminal.svg, alt: '' }
+    title: Wrangler 命令行
+    details: 在本地构建和发布 Worker，明确指定要使用的数据库和存储。
+    link: /guide/cli
+    linkText: 查看命令
+  - icon: { src: /branch.svg, alt: '' }
+    title: GitHub Actions
+    details: 在仓库中设置 Secrets，推送代码后自动检查、发布并升级数据库。
+    link: /guide/actions
+    linkText: 配置自动部署
+  - icon: { src: /send.svg, alt: '' }
+    title: 域名与邮件收发
+    details: 配置邮件路由、域名后缀与发信服务，测试第一封站外来信。
+    link: /guide/mail
+    linkText: 接通邮箱
+---

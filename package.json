@@ -1,0 +1,19 @@
+{
+  "name": "k-mail-docs",
+  "description": "K-Mail 部署、迁移与维护指南及 AI Agent 提示词",
+  "license": "MIT",
+  "packageManager": "pnpm@12.16.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev",
+    "build": "vitepress build",
+    "preview": "vitepress preview",
+    "deploy": "pnpm run build && wrangler deploy --config wrangler.jsonc"
+  },
+  "devDependencies": {
+    "vitepress": "1.6.4",
+    "vue": "^3.5.13",
+    "wrangler": "4.172.0"
+  }
+}
