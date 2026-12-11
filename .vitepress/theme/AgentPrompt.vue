@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, nextTick } from 'vue'
 import { useData } from 'vitepress'
-import { cloudflareSetup, promptPath, promptText, scenarios, type Lang, type Scenario } from '../prompts'
+import { cloudflareSetup, docsOrigin, promptPath, promptText, scenarios, type Lang, type Scenario } from '../prompts'
 
 const props = defineProps<{ scope?: 'migration' | Scenario }>()
 const { lang } = useData()
@@ -26,7 +26,7 @@ onUnmounted(() => clearTimeout(timer))
 
 async function copy(link = false) {
   clear()
-  const value = link ? new URL(url.value, location.origin).href : text.value
+  const value = link ? docsOrigin + url.value : text.value
   try {
     await navigator.clipboard.writeText(value)
     status.value = link ? t('链接已复制', 'Link copied') : t('提示词已复制', 'Prompt copied')

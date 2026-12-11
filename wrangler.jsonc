@@ -3,6 +3,9 @@
   "name": "k-mail-docs",
   "compatibility_date": "2026-12-11",
   "workers_dev": true,
+  "routes": [
+    { "pattern": "k-mail-docs.kyx03.org", "custom_domain": true }
+  ],
   "assets": {
     "directory": "./.vitepress/dist",
     "html_handling": "auto-trailing-slash",

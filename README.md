@@ -1,13 +1,13 @@
 # K-Mail 文档站
 
-[在线文档](https://k-mail-docs.kyxjames23.workers.dev/) · [部署教程](https://k-mail-docs.kyxjames23.workers.dev/guide/deploy) · [迁移指南](https://k-mail-docs.kyxjames23.workers.dev/guide/migration) · [Agent 提示词](https://k-mail-docs.kyxjames23.workers.dev/guide/agent)
+[在线文档](https://k-mail-docs.kyx03.org/) · [部署教程](https://k-mail-docs.kyx03.org/guide/deploy) · [迁移指南](https://k-mail-docs.kyx03.org/guide/migration) · [Agent 提示词](https://k-mail-docs.kyx03.org/guide/agent)
 
 这里是 [K-Mail](https://github.com/james-6-23/k-mail) 的独立中英文文档仓库。K-Mail 基于 [Cloud Mail](https://github.com/maillab/cloud-mail) 和 [Xi-Mail](https://github.com/PastKing/xi-mail) 开发。VitePress 构建静态页面和 Markdown 提示词，Cloudflare Workers 只托管 `.vitepress/dist/`，不需要邮箱 API、D1 或 KV。
 
-可以将[迁移助手](https://k-mail-docs.kyxjames23.workers.dev/prompt.md)或[新站部署提示词](https://k-mail-docs.kyxjames23.workers.dev/prompts/deploy.md)直接交给能够读取网址的 Agent。
+可以将[迁移助手](https://k-mail-docs.kyx03.org/prompt.md)或[新站部署提示词](https://k-mail-docs.kyx03.org/prompts/deploy.md)直接交给能够读取网址的 Agent。
 
-- [Cloud Mail / K-Mail 原库升级](https://k-mail-docs.kyxjames23.workers.dev/guide/migration#upgrade) · [升级提示词](https://k-mail-docs.kyxjames23.workers.dev/prompts/upgrade.md)
-- [从 Xi-Mail 迁入](https://k-mail-docs.kyxjames23.workers.dev/guide/xi-mail) · [Xi-Mail 专用提示词](https://k-mail-docs.kyxjames23.workers.dev/prompts/xi-mail.md)
+- [Cloud Mail / K-Mail 原库升级](https://k-mail-docs.kyx03.org/guide/migration#upgrade) · [升级提示词](https://k-mail-docs.kyx03.org/prompts/upgrade.md)
+- [从 Xi-Mail 迁入](https://k-mail-docs.kyx03.org/guide/xi-mail) · [Xi-Mail 专用提示词](https://k-mail-docs.kyx03.org/prompts/xi-mail.md)
 
 ## 本地开发
 
@@ -31,7 +31,7 @@ pnpm exec wrangler whoami
 pnpm run deploy
 ```
 
-最后一条命令会重新构建，并按 `wrangler.jsonc` 发布到独立的 `k-mail-docs` Worker。部署邮箱主站和收信子站的命令请在 [k-mail](https://github.com/james-6-23/k-mail) 仓库中执行。
+最后一条命令会重新构建，并按 `wrangler.jsonc` 发布到独立的 `k-mail-docs` Worker，绑定 `k-mail-docs.kyx03.org`，同时保留 `workers.dev` 地址。使用其他域名时，同步修改 `wrangler.jsonc` 的 `routes` 和 `.vitepress/prompts.ts` 的 `docsOrigin`。部署邮箱主站和收信子站的命令请在 [k-mail](https://github.com/james-6-23/k-mail) 仓库中执行。
 
 ## 内容维护
 

@@ -1,6 +1,7 @@
 export type Lang = 'zh' | 'en'
 
 export const repository = 'https://github.com/james-6-23/k-mail'
+export const docsOrigin = 'https://k-mail-docs.kyx03.org'
 export const cloudflareSetup = 'https://developers.cloudflare.com/agent-setup/prompt.md'
 
 export const scenarios = [
@@ -98,6 +99,7 @@ export function promptText(lang: Lang, scenario: Scenario) {
   const convert = scenario === 'convert'
   const xi = scenario === 'xi-mail'
   const needsNewSchema = convert || xi
+  const xiMailUrl = docsOrigin + promptPath(lang, 'xi-mail')
 
   const backup: MigrationStep = {
     title: t('备份与停写', 'Backup and write freeze'),
@@ -118,12 +120,12 @@ export function promptText(lang: Lang, scenario: Scenario) {
         `只执行与源站匹配的一条路径。无法确认时先问我。
 A. 已有 K-Mail 换库：核对源和目标 ID 不同，先将完整备份导入空目标 D1，再部署和初始化。
 B. 已验证兼容的 Cloud Mail 或旧版 K-Mail：在隔离副本演练，复用原 Worker、D1、KV 和文件存储，不向原库重新导入 SQL。
-C. Xi-Mail（X-Mail，PastKing/xi-mail）：走专用转换流程，不走 B。用独立 Worker、空 D1、新 KV 初始化 K-Mail，按字段和 ID 映射迁入。核对主邮箱、两步验证、角色域名策略、附件实际位置及子站积压，不能照搬 setting 或 sub_worker。专用提示词：https://k-mail-docs.kyxjames23.workers.dev/prompts/xi-mail.md
+C. Xi-Mail（X-Mail，PastKing/xi-mail）：走专用转换流程，不走 B。用独立 Worker、空 D1、新 KV 初始化 K-Mail，按字段和 ID 映射迁入。核对主邮箱、两步验证、角色域名策略、附件实际位置及子站积压，不能照搬 setting 或 sub_worker。专用提示词：${xiMailUrl}
 D. 其他结构：先在独立空库初始化 K-Mail，再映射角色、用户、邮箱、邮件、附件和星标，试跑可重入的分批转换脚本。保留 ID 对照，密码格式不兼容时安排重置。`,
         `Use exactly one path. Ask if the source is unclear.
 A. Existing K-Mail moving to a new D1: verify the IDs differ, import the full backup into an empty target, then deploy and initialize.
 B. Verified compatible Cloud Mail or older K-Mail: rehearse on an isolated copy, keep the Worker, D1, KV and file store and do not reimport SQL.
-C. Xi-Mail (X-Mail, PastKing/xi-mail): use a dedicated conversion, not B. Initialize K-Mail on a separate Worker, empty D1 and fresh KV, then map fields and IDs. Check primary mailboxes, 2FA, domain policies, object locations and pending sub-server mail. Never copy setting or sub_worker wholesale. Dedicated prompt: https://k-mail-docs.kyxjames23.workers.dev/en/prompts/xi-mail.md
+C. Xi-Mail (X-Mail, PastKing/xi-mail): use a dedicated conversion, not B. Initialize K-Mail on a separate Worker, empty D1 and fresh KV, then map fields and IDs. Check primary mailboxes, 2FA, domain policies, object locations and pending sub-server mail. Never copy setting or sub_worker wholesale. Dedicated prompt: ${xiMailUrl}
 D. Other schemas: initialize K-Mail in its own empty D1 first. Map roles, users, mailboxes, messages, attachments and stars. Dry-run an idempotent batch conversion. Keep ID maps and require resets for incompatible passwords.`,
       ),
       move: t(

@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { defineConfig, type DefaultTheme } from 'vitepress'
-import { promptPath, promptText, repository, scenarios } from './prompts'
+import { docsOrigin, promptPath, promptText, repository, scenarios } from './prompts'
 
 const docsRepository = 'https://github.com/james-6-23/k-mail-docs'
 
@@ -79,6 +79,12 @@ export default defineConfig({
   lang: 'zh-CN',
   description: '使用 Cloudflare Workers 搭建域名邮箱，部署 K-Mail，迁移 D1、邮件与附件。',
   head: [['link', { rel: 'icon', type: 'image/png', href: '/favicon.png' }]],
+  sitemap: { hostname: docsOrigin },
+  transformPageData({ relativePath, frontmatter }) {
+    const path = relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
+    frontmatter.head ??= []
+    frontmatter.head.push(['link', { rel: 'canonical', href: `${docsOrigin}/${path}` }])
+  },
   locales: {
     root: { label: '简体中文', lang: 'zh-CN', themeConfig: navigation(false) },
     en: {
