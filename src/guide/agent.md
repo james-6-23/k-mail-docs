@@ -6,7 +6,7 @@
 
 ## 怎么交给 Agent
 
-1. **新建邮箱站点**选「部署新站」。已有站点先选「迁移助手」，让 Agent 核对资源和表结构。
+1. **新建邮箱站点**选「部署新站」。已有站点可选「迁移助手」自动判断。来自 [Xi-Mail（X-Mail）](./xi-mail) 时，直接选「从 Xi-Mail 迁入」，不要选原库升级。
 2. 点击「复制完整提示词」粘贴到会话里。如果使用链接，可以说：「请阅读这个 Markdown，按里面的 K-Mail 任务操作。先说明你识别出的源站、目标和计划。」
 3. 在本地完成 Cloudflare 登录和密钥配置。只需告诉 Agent 非敏感的资源名称和目标，不要把密码、令牌或数据库导出文件粘贴到聊天中。
 4. 迁移时请核对它列出的库和文件存储。结束后，应能看到脱敏的操作记录、验证结果、待办与回退方法。
@@ -26,5 +26,6 @@
 | 迁移助手，自动判断路径 | <a href="/prompt.md" target="_blank" rel="noopener">/prompt.md</a> |
 | 首次部署 | <a href="/prompts/deploy.md" target="_blank" rel="noopener">/prompts/deploy.md</a> |
 | 迁到新 D1 | <a href="/prompts/move.md" target="_blank" rel="noopener">/prompts/move.md</a> |
-| 原库升级 | <a href="/prompts/upgrade.md" target="_blank" rel="noopener">/prompts/upgrade.md</a> |
+| Cloud Mail / K-Mail 原库升级 | <a href="/prompts/upgrade.md" target="_blank" rel="noopener">/prompts/upgrade.md</a> |
+| 从 Xi-Mail 迁入 | <a href="/prompts/xi-mail.md" target="_blank" rel="noopener">/prompts/xi-mail.md</a> |
 | 其他系统导入 | <a href="/prompts/convert.md" target="_blank" rel="noopener">/prompts/convert.md</a> |

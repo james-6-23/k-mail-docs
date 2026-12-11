@@ -1,12 +1,13 @@
 # 迁移指南
 
-先判断源库结构，再决定**什么时候运行初始化**。同一份 K-Mail 数据搬到新库，先导入、再初始化；从其他系统转换，顺序正好相反。
+默认的「迁移助手」会先识别源系统。已有 K-Mail 整库换到新 D1，**先导入、再初始化**；从 Xi-Mail 或其他不同结构的系统迁入，**先初始化独立目标库、再转换数据**。
 
 | 你的情况 | 选择这条路径 |
 | --- | --- |
-| 更换 D1 或 Cloudflare 账号 | [A · 迁到新 D1](#move) |
+| K-Mail 更换 D1 或 Cloudflare 账号 | [A · 迁到新 D1](#move) |
 | 兼容的 Cloud Mail / K-Mail 继续使用原库 | [B · 原库升级](#upgrade) |
-| 来自其他邮箱项目或自定义 SQLite、SQL 导出 | [C · 转换数据](#convert) |
+| Xi-Mail（X-Mail，PastKing/xi-mail） | [C · 从 Xi-Mail 迁入](./xi-mail) |
+| 其他邮箱项目或自定义 SQLite、SQL 导出 | [D · 转换数据](#convert) |
 
 ## 让 Agent 协助迁移
 
@@ -54,14 +55,18 @@ pnpm --filter mail-worker exec wrangler d1 execute "$TARGET_D1" --remote --file=
 
 ## B · 原库升级 {#upgrade}
 
-先对照 [K-Mail 初始化代码](https://github.com/james-6-23/k-mail/blob/main/mail-worker/src/init/init.js) 和源表结构，在副本上演练。无法确认兼容时改走 [C 路径](#convert)。
+先对照 [K-Mail 初始化代码](https://github.com/james-6-23/k-mail/blob/main/mail-worker/src/init/init.js) 和源表结构，在副本上演练。此路径不适用于 [Xi-Mail](./xi-mail)。其他无法确认兼容的来源请看[转换数据](#convert)。
 
 - **GitHub Actions**：`NAME` 填原 Worker 名称，`D1_DATABASE_ID`、`KV_NAMESPACE_ID` 指向原资源。使用 R2 时填原 `R2_BUCKET_NAME`，配置独立的 `INIT_SECRET`。
 - **本地 Wrangler**：把原名称及绑定写入 `mail-worker/wrangler.local.toml`，按[命令行部署](./cli)发布同一个 Worker。
 
 原地升级**无需把 SQL 再导入原库**。保留原 `admin`、`domain`、`jwt_secret`、用户密码哈希和盐。兼容的旧哈希在用户登录后自动升级。检查 Actions 的升级步骤；未执行时再手动初始化。
 
-## C · 转换数据 {#convert}
+## C · 从 Xi-Mail 迁入 {#xi-mail}
+
+Xi-Mail 和 K-Mail 共享部分表名，但两者的 `sub_worker` 结构、角色域名策略和文件寻址规则不同。保留源站，在独立环境初始化 K-Mail，再迁入数据。请使用[Xi-Mail 专项指南](./xi-mail)或 <a href="/prompts/xi-mail.md" target="_blank" rel="noopener">Xi-Mail 迁移提示词</a>。
+
+## D · 转换数据 {#convert}
 
 即使两个系统都用 D1，也不能假设表结构一致。例如从 `cloudflare_temp_email` 迁入时，先只读检查源库，不要对源库执行 K-Mail 的 `/api/init`。
 

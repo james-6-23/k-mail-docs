@@ -1,12 +1,13 @@
 # Migration guide
 
-Decide when to run initialization based on the source schema. When moving a complete K-Mail database, **import before initialization**. For a different schema, initialize the empty target first.
+The default assistant identifies the source first. For a complete K-Mail database move, **import before initialization**. For Xi-Mail and other different schemas, **initialize a separate target before conversion**.
 
 | Situation | Path |
 | --- | --- |
-| Different D1 or Cloudflare account | [A · Move to a new D1](#move) |
+| K-Mail on a different D1 or Cloudflare account | [A · Move to a new D1](#move) |
 | Compatible Cloud Mail or K-Mail on its current database | [B · Upgrade in place](#upgrade) |
-| Other mail system or custom SQLite or SQL export | [C · Convert data](#convert) |
+| Xi-Mail (X-Mail, PastKing/xi-mail) | [C · Migrate from Xi-Mail](./xi-mail) |
+| Other mail system or custom SQLite or SQL export | [D · Convert data](#convert) |
 
 ## Use a migration agent
 
@@ -54,14 +55,18 @@ pnpm --filter mail-worker exec wrangler d1 execute "$TARGET_D1" --remote --file=
 
 ## B · Upgrade in place {#upgrade}
 
-Compare the source schema to [K-Mail initialization](https://github.com/james-6-23/k-mail/blob/main/mail-worker/src/init/init.js) and rehearse on an isolated copy. If compatibility is unclear, use [path C](#convert).
+Compare the source schema to [K-Mail initialization](https://github.com/james-6-23/k-mail/blob/main/mail-worker/src/init/init.js) and rehearse on an isolated copy. This path is not for [Xi-Mail](./xi-mail). For other incompatible schemas see [Convert data](#convert).
 
 - **GitHub Actions**: set `NAME`, `D1_DATABASE_ID`, `KV_NAMESPACE_ID` and, when used, `R2_BUCKET_NAME` to their existing values. Configure a separate `INIT_SECRET`.
 - **Wrangler**: specify the original name and bindings in `mail-worker/wrangler.local.toml` and [deploy the same Worker](./cli).
 
 **Never reimport the dump into the original database.** Keep `admin`, `domain`, `jwt_secret`, password hashes and salts. Supported legacy hashes upgrade on successful login. Check the Actions upgrade step before triggering manual initialization.
 
-## C · Convert data {#convert}
+## C · Migrate from Xi-Mail {#xi-mail}
+
+Xi-Mail and K-Mail share some table names, but their `sub_worker` schemas, role domain policies and file lookups differ. Keep the source intact. Initialize a separate K-Mail target and convert the data. See the [Xi-Mail guide](./xi-mail) or <a href="/en/prompts/xi-mail.md" target="_blank" rel="noopener">Xi-Mail migration prompt</a>.
+
+## D · Convert data {#convert}
 
 Two projects using D1 may have different schemas. For sources such as `cloudflare_temp_email`, inspect the source read-only and never call K-Mail initialization against it.
 

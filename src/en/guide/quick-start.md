@@ -1,8 +1,8 @@
 # Quick start
 
-K-Mail runs on Cloudflare Workers. Use the web inbox to manage permanent and temporary addresses under your own domains.
+K-Mail builds on [Cloud Mail](https://github.com/maillab/cloud-mail) and [Xi-Mail](https://github.com/PastKing/xi-mail) and runs on Cloudflare Workers. Use the web inbox to manage permanent and temporary addresses under your own domains.
 
-Have existing mail? Start with [migration](./migration). For a code update on the same deployment, see [updates and rollback](./update).
+Have existing mail? Start with [migration](./migration), [Cloud Mail upgrades](./migration#upgrade) or [migration from Xi-Mail](./xi-mail). For a code update on the same deployment, see [updates and rollback](./update).
 
 ## Two different addresses
 

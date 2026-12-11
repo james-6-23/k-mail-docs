@@ -17,7 +17,7 @@ function navigation(en: boolean): DefaultTheme.Config {
     nav: [
       { text: t('首页', 'Home'), link: base },
       { text: t('部署指南', 'Deployment'), link: start.link, activeMatch: '/guide/(quick-start|deploy|cli|actions|mail|sub-worker|faq)' },
-      { ...migration, activeMatch: '/guide/(migration|update)' },
+      { ...migration, activeMatch: '/guide/(migration|xi-mail|update)' },
       agent,
     ],
     sidebar: [
@@ -32,7 +32,12 @@ function navigation(en: boolean): DefaultTheme.Config {
       },
       {
         text: t('迁移与维护', 'Migration & maintenance'),
-        items: [migration, page('update', '更新与回退', 'Updates & rollback'), page('faq', '常见问题', 'Troubleshooting')],
+        items: [
+          migration,
+          page('xi-mail', '从 Xi-Mail 迁入', 'Migrate from Xi-Mail'),
+          page('update', '更新与回退', 'Updates & rollback'),
+          page('faq', '常见问题', 'Troubleshooting'),
+        ],
       },
     ],
     outline: { level: [2, 3], label: t('本页目录', 'On this page') },
@@ -50,6 +55,7 @@ function navigation(en: boolean): DefaultTheme.Config {
     },
     footer: {
       message: `<a href="${repository}">K-Mail</a> · <a href="${docsRepository}">${t('文档源码', 'Docs source')}</a> · MIT License`,
+      copyright: `${t('基于', 'Based on')} <a href="https://github.com/maillab/cloud-mail">Cloud Mail</a> ${t('与', 'and')} <a href="https://github.com/PastKing/xi-mail">Xi-Mail</a>`,
     },
   }
 }
@@ -57,7 +63,13 @@ function navigation(en: boolean): DefaultTheme.Config {
 // 在构建时生成可直接读取的 Markdown，不需要 Worker 脚本或浏览器执行 JS。
 const prompts = new Map<string, string>()
 for (const lang of ['zh', 'en'] as const) {
-  for (const { id } of scenarios) prompts.set(promptPath(lang, id), promptText(lang, id))
+  for (const { id } of scenarios) {
+    const url = promptPath(lang, id)
+    const markdown = promptText(lang, id)
+    prompts.set(url, markdown)
+    // X-Mail 是别名，复制按钮使用正式名称 Xi-Mail。
+    if (id === 'xi-mail') prompts.set(url.replace('xi-mail.md', 'x-mail.md'), markdown)
+  }
 }
 
 export default defineConfig({

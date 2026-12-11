@@ -1,6 +1,6 @@
 # 控制台部署
 
-适合首次部署。你需要一个 Cloudflare 账号、一个 GitHub 账号，以及一个将用于收信的域名。已有站点请走[原库升级](./migration#upgrade)或[新库迁移](./migration#move)，避免误建空库。
+适合首次部署。你需要一个 Cloudflare 账号、一个 GitHub 账号，以及一个将用于收信的域名。已有站点请先看[迁移指南](./migration)，来自 Xi-Mail 请走[专用迁移流程](./xi-mail)。
 
 ## 1. 创建 Worker
 

@@ -1,8 +1,8 @@
 # 快速开始
 
-K-Mail 是部署在 Cloudflare Workers 上的域名邮箱。你可以用同一账号管理多个永久邮箱和临时邮箱，在浏览器里收信、写信和查看附件。
+K-Mail 是基于 [Cloud Mail](https://github.com/maillab/cloud-mail) 和 [Xi-Mail](https://github.com/PastKing/xi-mail) 开发的域名邮箱，部署在 Cloudflare Workers 上。你可以用同一账号管理多个永久邮箱和临时邮箱，在浏览器里收信、写信和查看附件。
 
-已有数据？先看[迁移指南](./migration)。只想给现有站点更新代码？看[更新与回退](./update)。
+已有数据？先看[迁移指南](./migration)，或直接选择 [Cloud Mail 原库升级](./migration#upgrade)和[从 Xi-Mail 迁入](./xi-mail)。只更新现有站点的代码，请看[更新与回退](./update)。
 
 ## 准备两个地址
 

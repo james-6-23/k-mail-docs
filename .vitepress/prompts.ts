@@ -11,8 +11,8 @@ export const scenarios = [
   },
   {
     id: 'auto',
-    zh: { title: '迁移助手', hint: '不确定该怎么迁？让 Agent 先检查现有环境，判断是否需要换库或转换数据。' },
-    en: { title: 'Migration assistant', hint: 'Have the agent inspect your environment and choose a migration path.' },
+    zh: { title: '迁移助手', hint: '先识别 K-Mail、Cloud Mail、Xi-Mail 或其他来源，再选择迁移路径。' },
+    en: { title: 'Migration assistant', hint: 'Identify K-Mail, Cloud Mail, Xi-Mail or another source before choosing a migration path.' },
   },
   {
     id: 'move',
@@ -21,8 +21,13 @@ export const scenarios = [
   },
   {
     id: 'upgrade',
-    zh: { title: '原库升级', hint: '从兼容的 Cloud Mail 或旧版 K-Mail 升级，继续使用原来的数据库和文件存储。' },
-    en: { title: 'Upgrade in place', hint: 'Keep your compatible Cloud Mail or older K-Mail database and file store.' },
+    zh: { title: 'Cloud Mail / K-Mail 升级', hint: '仅在已验证兼容的 Cloud Mail 或旧版 K-Mail 上复用原库。Xi-Mail 请选专用迁移。' },
+    en: { title: 'Cloud Mail / K-Mail upgrade', hint: 'Reuse a verified compatible Cloud Mail or older K-Mail database. Use the separate Xi-Mail path for Xi-Mail.' },
+  },
+  {
+    id: 'xi-mail',
+    zh: { title: '从 Xi-Mail 迁入', hint: '适用于 PastKing/xi-mail。先初始化独立的 K-Mail 库，再转换账号、域名权限、邮件和附件。' },
+    en: { title: 'From Xi-Mail', hint: 'For PastKing/xi-mail. Initialize a separate K-Mail database, then map users, domain policies, messages and files.' },
   },
   {
     id: 'convert',
@@ -91,6 +96,8 @@ export function promptText(lang: Lang, scenario: Scenario) {
   }
   const upgrade = scenario === 'upgrade'
   const convert = scenario === 'convert'
+  const xi = scenario === 'xi-mail'
+  const needsNewSchema = convert || xi
 
   const backup: MigrationStep = {
     title: t('备份与停写', 'Backup and write freeze'),
@@ -108,16 +115,28 @@ export function promptText(lang: Lang, scenario: Scenario) {
     title: t('数据库迁移', 'Database migration'),
     text: {
       auto: t(
-        '先判定下列哪一种路径适用，只执行选定路径。A. 现有 K-Mail 搬到新 D1：源和目标必须为不同的库，先把完整备份导入空目标库，再部署和初始化。B. 兼容的 Cloud Mail 或 K-Mail 原地升级：先在隔离副本演练，复用原 Worker、D1、KV 和文件存储，不向原库重新导入 SQL。C. 其他结构：先在独立空库初始化 K-Mail，再映射角色、用户、邮箱、邮件、附件和星标，试跑可重入的分批转换脚本。保留 ID 对照，密码格式不兼容时做密码重置。不能确定时先问我。',
-        'Determine which path fits and run only that path. A. Move K-Mail to a different D1: import the full backup into an empty target before deployment and initialization. B. Upgrade compatible Cloud Mail or K-Mail in place: rehearse on an isolated copy, keep the Worker, D1, KV and file store and do not reimport SQL. C. Different schema: initialize K-Mail in its own empty D1 first, map roles, users, mailboxes, messages, attachments and stars, then dry-run an idempotent batch conversion. Keep ID maps and require resets for incompatible passwords. Ask if unclear.',
+        `只执行与源站匹配的一条路径。无法确认时先问我。
+A. 已有 K-Mail 换库：核对源和目标 ID 不同，先将完整备份导入空目标 D1，再部署和初始化。
+B. 已验证兼容的 Cloud Mail 或旧版 K-Mail：在隔离副本演练，复用原 Worker、D1、KV 和文件存储，不向原库重新导入 SQL。
+C. Xi-Mail（X-Mail，PastKing/xi-mail）：走专用转换流程，不走 B。用独立 Worker、空 D1、新 KV 初始化 K-Mail，按字段和 ID 映射迁入。核对主邮箱、两步验证、角色域名策略、附件实际位置及子站积压，不能照搬 setting 或 sub_worker。专用提示词：https://k-mail-docs.kyxjames23.workers.dev/prompts/xi-mail.md
+D. 其他结构：先在独立空库初始化 K-Mail，再映射角色、用户、邮箱、邮件、附件和星标，试跑可重入的分批转换脚本。保留 ID 对照，密码格式不兼容时安排重置。`,
+        `Use exactly one path. Ask if the source is unclear.
+A. Existing K-Mail moving to a new D1: verify the IDs differ, import the full backup into an empty target, then deploy and initialize.
+B. Verified compatible Cloud Mail or older K-Mail: rehearse on an isolated copy, keep the Worker, D1, KV and file store and do not reimport SQL.
+C. Xi-Mail (X-Mail, PastKing/xi-mail): use a dedicated conversion, not B. Initialize K-Mail on a separate Worker, empty D1 and fresh KV, then map fields and IDs. Check primary mailboxes, 2FA, domain policies, object locations and pending sub-server mail. Never copy setting or sub_worker wholesale. Dedicated prompt: https://k-mail-docs.kyxjames23.workers.dev/en/prompts/xi-mail.md
+D. Other schemas: initialize K-Mail in its own empty D1 first. Map roles, users, mailboxes, messages, attachments and stars. Dry-run an idempotent batch conversion. Keep ID maps and require resets for incompatible passwords.`,
       ),
       move: t(
         '在目标账号准备空 D1，按 ID 确认它不是源库。目标已有业务表时另建空库，不要清空。把 TARGET_D1 设为目标库名称。先导入完整 SQL，再部署和初始化。若大邮件超出 SQL 长度限制，改用参数绑定分批写入，保留完整正文。',
         'Prepare an empty D1 in the target account. Verify its ID differs from the source. If it has application tables, create a fresh database instead of clearing it. Set TARGET_D1 to its name. Import the full SQL before deployment and initialization. For oversized statements use batched parameterized writes without truncating messages.',
       ),
       upgrade: t(
-        '先在隔离副本上对照 K-Mail 的表结构试升级，确认源库兼容。正式升级沿用原 Worker 和 D1，不向原库重复导入 SQL，不重建表。保留原密码哈希与盐，兼容的旧哈希会在登录成功后升级。',
-        'Rehearse the upgrade on an isolated copy and verify schema compatibility. Keep the existing Worker and D1. Do not reimport SQL or rebuild the original tables. Preserve password hashes and salts; compatible legacy hashes upgrade on successful sign-in.',
+        '若识别出 Xi-Mail，停止原库升级并改用 Xi-Mail 专用迁移方案。先在隔离副本上对照 K-Mail 的表结构试升级，确认源库兼容。正式升级沿用原 Worker 和 D1，不向原库重复导入 SQL，不重建表。保留原密码哈希与盐，兼容的旧哈希会在登录成功后升级。',
+        'If the source is Xi-Mail, stop the in-place upgrade and use the Xi-Mail conversion path. Rehearse on an isolated copy and verify schema compatibility. Keep the existing Worker and D1. Do not reimport SQL or rebuild the original tables. Preserve password hashes and salts; compatible legacy hashes upgrade on successful sign-in.',
+      ),
+      'xi-mail': t(
+        '生成独立的转换脚本，提供 dry-run 和分批断点续跑，按显式列名写入。先用副本和小样本试跑两次，验证不重复。保留角色、用户、邮箱、邮件的新旧 ID 对照。不得覆盖初始化创建的管理员、同名邮箱或默认角色；冲突单独报告。核对每个有效用户都有同地址、同归属的主邮箱，外部登录账号可能缺少主邮箱。仅在验证兼容时成对保留密码哈希和盐，否则安排重置。不要照搬 oauth_binding 和 user_two_factor；逐一确认安全的重新绑定或等效保护方案，完成前保持受限。',
+        'Build a separate converter with a dry run, explicit column lists and resumable batches. Run a sample twice on a copy to prove idempotency. Map old and new role, user, mailbox and message IDs. Report conflicts instead of overwriting the seeded admin, existing addresses or default roles. Verify every active user has a matching primary mailbox they own; external sign-ins may lack one. Retain hashes and salts only after confirming compatibility, otherwise arrange resets. Do not copy oauth_binding or user_two_factor. Keep affected users restricted until secure rebinding or equivalent protection is in place.',
       ),
       convert: t(
         '先列出字段映射，在副本试跑转换脚本。按角色和用户、邮箱、邮件、附件索引与星标的顺序分批写入。保存新旧 ID 对照，处理重复地址、时区和状态差异（unread=0 表示未读），确保重跑不重复导入。密码格式不兼容时安排密码重置，不直接执行源库 SQL。',
@@ -132,7 +151,10 @@ export function promptText(lang: Lang, scenario: Scenario) {
     text: t(
       'D1 的 attachments 表只记录文件引用。K-Mail 优先使用配置完整的 S3，其次是 R2，最后是 KV。',
       'The D1 attachments table only references files. K-Mail prefers a fully configured S3 store, then R2, then KV. ',
-    ) + (upgrade ? t(
+    ) + (xi ? t(
+      '根据 attachments.key 和 object_storage_locations（如有）的 logical_key、backend、physical_key 逐件定位，并核对 attachment_storage、s3_prefix 和历史 KV/R2/S3。按目标逻辑键复制到独立存储，校验内容、元数据和正文内嵌图片。遗漏、同键不同内容或访问策略变化均单独报告。',
+      'Resolve each attachments.key via object_storage_locations (logical_key, backend, physical_key) where present. Check attachment_storage, s3_prefix and historical KV/R2/S3 stores. Copy to isolated storage at the target logical keys. Verify contents, metadata and inline images. Report missing files, conflicting keys and changes in access policy.',
+    ) : upgrade ? t(
       '沿用原 KV 和文件存储，核对附件与背景的对象键。不要清空 KV，它可能保存着唯一的文件副本。',
       'Retain the original KV and file store and check attachment and background keys. Never clear KV; it may contain the only copy of the files.',
     ) : t(
@@ -146,7 +168,7 @@ export function promptText(lang: Lang, scenario: Scenario) {
     text: t(
       '在 Cloudflare 的 Worker 设置中核对 db（D1）、kv 和可选的 r2 绑定。GitHub Actions 请在 Secrets 中指定 NAME、D1_DATABASE_ID、KV_NAMESPACE_ID 和按需的 R2_BUCKET_NAME，避免自动建错库。本地部署用 mail-worker/wrangler.local.toml。',
       'Check db (D1), kv and optional r2 bindings in the Worker settings. In GitHub Actions secrets set NAME, D1_DATABASE_ID, KV_NAMESPACE_ID and, if used, R2_BUCKET_NAME to avoid provisioning the wrong resources. For local deployments use mail-worker/wrangler.local.toml.',
-    ) + '\n' + (convert ? t(
+    ) + '\n' + (needsNewSchema ? t(
       '为 K-Mail 准备独立的空 D1 和 KV，设置 domain、admin、初始 password 和新的 jwt_secret。不要把源系统数据库绑定到 K-Mail。',
       'Use a separate empty D1 and KV for K-Mail. Configure domain, admin, the initial password and a new jwt_secret. Never bind the source system’s database to K-Mail.',
     ) : t(
@@ -164,7 +186,24 @@ export function promptText(lang: Lang, scenario: Scenario) {
   }
 
   // 整库搬迁先导入再初始化；异构数据则必须先在新库建立 K-Mail 结构。
-  const steps = convert ? [backup, bindings, init, database, files] : [backup, database, files, bindings, init]
+  const steps = needsNewSchema ? [backup, bindings, init, database] : [backup, database]
+  if (xi) {
+    steps.push({
+      title: t('域名、角色与站点配置', 'Domains, roles and settings'),
+      text: t(
+      '保留 K-Mail 的 setting、perm 和默认角色。按 perm_key 映射权限，不照抄数字 ID 或 role.level。根据 setting.managed_domains、源环境 domain、domain_mapping 和子站清点启用的域名，分别重配 K-Mail 的 domain、mail_domain 和路由。把 role.avail_domain 的黑名单 JSON 按批准的域名全集转换为显式白名单；K-Mail 空值表示全部允许，空集合须暂停并人工处理。核对 EMAIL → email 绑定，为 QueenSMTP、SendFlare 等改配受支持的发信服务。不要复制会话、API Token、分享链接或二次验证密钥。',
+      'Keep K-Mail setting, perm and seeded roles. Map permissions by perm_key, not numeric IDs or role.level. Inventory enabled domains from setting.managed_domains, the source domain variable, domain_mapping and sub-servers. Reconfigure domain, mail_domain and routing. Convert role.avail_domain blacklist JSON to an explicit allowlist over the approved domain set. Empty means unrestricted in K-Mail; stop for review if no domain is allowed. Check the EMAIL → email binding and replace QueenSMTP or SendFlare with supported senders. Do not copy sessions, API tokens, share links or 2FA secrets.',
+      ),
+    }, {
+      title: t('邮箱、邮件与关联', 'Mailboxes and message relationships'),
+      text: t(
+      '依次迁移 user、account、email、attachments 和 star。将 user.type 映射到目标 role_id，保留禁用状态，按对照表重映射 user_id、account_id、email_id。核对 account_transfer 和星标的当前所有者。源无有效期时使用 is_temp=0、expire_time=NULL；缺少信封发件人时 sender_email 留空，不用 send_email 代填。保留 type、unread（0 为未读）、is_del、时间、会话关系、正文和附件引用。单独对账 status=6 的未完成邮件和 status=7 的无人收件。将邮箱分组、转移历史和其他无法等价转换的数据列入报告。',
+      'Import user, account, email, attachments and star in order. Map user.type to the target role_id, preserve disabled states and remap user_id, account_id and email_id. Check account_transfer and star owners. With no source expiration use is_temp=0 and expire_time=NULL. Leave missing envelope sender_email empty, not copied from send_email. Preserve type, unread (0 means unread), is_del, timestamps, thread links, bodies and attachments. Reconcile unfinished status=6 and unassigned status=7 separately. Report folders, transfer history and other unmapped data.',
+      ),
+    })
+  }
+  steps.push(files)
+  if (!needsNewSchema) steps.push(bindings, init)
   const checks: MigrationStep[] = [
     {
       title: t('核对数据', 'Verification'),
@@ -176,7 +215,10 @@ export function promptText(lang: Lang, scenario: Scenario) {
     },
     {
       title: t('切换域名与收信路由', 'Cutover'),
-      text: t(
+      text: (xi || scenario === 'auto' ? t(
+        '若源站是 Xi-Mail，先对账其 /api/sync 队列与 KV 中的 sub-sync-sw: 进度，补齐未入库邮件并去重。不要复制 sub_worker、旧游标或直接挂接旧子站。按需另建使用 /api/pull 和 /api/ack 的 K-Mail 子站。\n',
+        'For Xi-Mail, reconcile the /api/sync backlog and sub-sync-sw: KV progress. Import missing mail once. Never copy sub_worker, old cursors or attach Xi-Mail nodes directly. If needed, provision separate K-Mail nodes using /api/pull and /api/ack.\n',
+      ) : '') + t(
         '核对网站访问域名和每个收信域名的 MX、Email Routing / Catch-all 目标。使用子站时保留独立 D1、积压和隔离邮件，核对 main_url 与同步游标，只允许一个主站拉取。切换后重放暂存邮件，验证收发信、实时推送和已启用的 OAuth、Webhook，再恢复定时任务。',
         'Check the web hostname and each mail domain’s MX and Email Routing / Catch-all destination. Keep sub-server D1 databases, pending and quarantined mail. Check main_url and cursors; only one main site may pull. After cutover replay buffered mail, test sending, receiving, live updates and enabled OAuth or webhooks, then resume scheduled tasks.',
       ),
@@ -194,9 +236,13 @@ export function promptText(lang: Lang, scenario: Scenario) {
   ]
 
   const task = {
-    auto: t('请帮我将邮箱数据迁到 K-Mail。先判定是原库升级、更换 D1 还是结构转换。以下是检查项，按所选场景决定实际执行顺序。', 'Help me migrate to K-Mail. Determine whether to upgrade in place, move to a new D1 or convert a different schema. Order the checks below according to the selected path.'),
+    auto: t('请帮我将邮箱数据迁到 K-Mail。先核实源项目、版本和实际表结构，区分 K-Mail、Cloud Mail、Xi-Mail（X-Mail）和其他系统，不默认复用原库。以下是检查项，按所选场景决定实际执行顺序。', 'Help me migrate to K-Mail. Identify the project, version and actual schema: K-Mail, Cloud Mail, Xi-Mail (X-Mail) or another system. Never assume in-place compatibility. Order the checks below according to the selected path.'),
     move: t('请帮我把现有 K-Mail 迁到新的 Cloudflare D1，可能涉及跨账号搬迁。', 'Migrate my existing K-Mail site to a new Cloudflare D1, possibly across accounts.'),
     upgrade: t('请帮我把 Cloud Mail 或旧版 K-Mail 原地升级到 K-Mail，复用已有数据库。', 'Upgrade my Cloud Mail or older K-Mail deployment to K-Mail in place, using the existing database.'),
+    'xi-mail': t(
+      '请把 Xi-Mail（X-Mail）迁入 K-Mail。源项目：https://github.com/PastKing/xi-mail\n先核实实际部署的提交；如果源项目不同，先与我确认。只读比较两端 sqlite_schema、PRAGMA table_info、索引和触发器。参考版本 v3.6.18 的 sub_worker 缺少 K-Mail 所需的 cursor、pending、lock_until 等列，不能当作 Cloud Mail 原库升级。不要让 K-Mail 绑定源库或对源库运行 /api/init，不整库导入源 SQL。另建隔离 Worker、空 D1、新 KV 与独立文件存储，先初始化目标再转换。演练期间隔离收信、清理、子站同步及外部推送。',
+      'Migrate Xi-Mail (X-Mail) to K-Mail. Source: https://github.com/PastKing/xi-mail\nVerify the deployed revision and check with me if this is a different project. Compare sqlite_schema, PRAGMA table_info, indexes and triggers read-only. The Xi-Mail v3.6.18 sub_worker table lacks K-Mail columns such as cursor, pending and lock_until. Do not use the Cloud Mail in-place path. Never bind K-Mail to the source, run /api/init there or import the entire source dump. Create an isolated Worker, empty D1, fresh KV and separate file store. Initialize the target before conversion. Isolate delivery, cleanup, sub-server sync and outbound notifications during rehearsal.',
+    ),
     convert: t('请帮我把其他邮箱系统的数据迁入 K-Mail。先识别源系统的版本与结构，不要假设兼容。', 'Import my other mail system into K-Mail. Identify its version and schema first; do not assume compatibility.'),
   }[scenario]
   return [

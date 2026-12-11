@@ -1,6 +1,6 @@
 # Cloudflare dashboard
 
-For a new installation, prepare Cloudflare and GitHub accounts and a domain for receiving mail. Already have data? Follow [migration](./migration) before creating or binding a database.
+For a new installation, prepare Cloudflare and GitHub accounts and a domain for receiving mail. Already have data? Follow [migration](./migration) or the [Xi-Mail guide](./xi-mail) before creating or binding a database.
 
 ## 1. Create the Worker
 

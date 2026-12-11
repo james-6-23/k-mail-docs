@@ -3,11 +3,11 @@ import { computed, onUnmounted, ref, nextTick } from 'vue'
 import { useData } from 'vitepress'
 import { cloudflareSetup, promptPath, promptText, scenarios, type Lang, type Scenario } from '../prompts'
 
-const props = defineProps<{ scope?: 'migration' | 'deploy' }>()
+const props = defineProps<{ scope?: 'migration' | Scenario }>()
 const { lang } = useData()
 const locale = computed<Lang>(() => lang.value.startsWith('en') ? 'en' : 'zh')
 const t = (zh: string, en: string) => locale.value === 'zh' ? zh : en
-const choices = scenarios.filter(({ id }) => !props.scope || (props.scope === 'deploy' ? id === 'deploy' : id !== 'deploy'))
+const choices = scenarios.filter(({ id }) => !props.scope || (props.scope === 'migration' ? id !== 'deploy' : id === props.scope))
 const selected = ref<Scenario>(choices[0].id)
 const choice = computed(() => choices.find(item => item.id === selected.value)![locale.value])
 const text = computed(() => promptText(locale.value, selected.value))
