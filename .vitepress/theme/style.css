@@ -8,7 +8,7 @@
   --vp-c-text-2: #536079;
   --vp-home-hero-name-color: transparent;
   --vp-home-hero-name-background: linear-gradient(108deg, #238cdf 5%, #495cdb 62%, #7251da);
-  --vp-nav-logo-height: 30px;
+  --vp-nav-logo-height: 34px;
 }
 
 .dark {
@@ -26,10 +26,14 @@
 }
 
 .VPNavBarTitle .logo {
-  border-radius: 8px;
+  border-radius: 9px;
   box-shadow: 0 3px 9px rgba(42, 88, 200, .19);
 }
 .VPNavBarTitle .title { font-size: 18px; font-weight: 700; letter-spacing: -.6px; }
+.VPNavBarTitle .docs-mark { color: var(--vp-c-brand-1); font-weight: 550; }
+@media (min-width: 768px) and (max-width: 839px) {
+  .VPNavBarTitle .docs-mark { display: none; }
+}
 /* 为中等宽度下的双语导航留出空间，保留搜索按钮和快捷键。 */
 @media (min-width: 768px) and (max-width: 1139px) {
   .VPNavBar .VPNavBarSearch { padding-left: 12px; }
@@ -38,13 +42,13 @@
   .VPNavBar :is(.DocSearch-Button-Placeholder, .DocSearch-Button-Keys) { display: none; }
   .VPNavBarMenu :is(.VPNavBarMenuLink, .VPNavBarMenuGroup > .button) { padding-inline: 6px; }
 }
-.VPHome { margin-bottom: 68px !important; }
+.VPContent .VPHome { margin-bottom: 52px; }
 .VPHome .VPHero .main { flex-shrink: 1; }
 .VPHome .VPHero .name { letter-spacing: -.045em; font-weight: 760; }
-.VPHome .VPHero .text { margin-top: 6px; font-size: clamp(30px, 4.1vw, 52px); letter-spacing: -.035em; }
-.VPHome .VPHero .tagline { font-size: clamp(16px, 1.6vw, 20px); line-height: 1.7; max-width: 500px; }
+.VPHome .VPHero .text { margin-top: 6px; font-size: clamp(30px, 4vw, 50px); line-height: 1.25; letter-spacing: -.035em; }
+.VPHome .VPHero .tagline { font-size: clamp(16px, 1.55vw, 19px); line-height: 1.7; max-width: 500px; text-wrap: pretty; }
 .VPHome .VPHero .image-container { transform: none; }
-.VPHome .VPHero .image-src { width: 108%; max-width: 530px; max-height: 412px; }
+.VPHome .VPHero .image-src { width: 100%; max-width: 478px; max-height: 364px; }
 .VPHome .VPHero .VPButton.brand { box-shadow: 0 5px 16px rgba(58, 96, 224, .19); }
 .VPHome .VPFeature.link {
   border-radius: 16px;
@@ -57,10 +61,20 @@
   box-shadow: 0 12px 30px rgba(37, 73, 148, .08);
   transform: translateY(-3px);
 }
-.VPHome .VPFeature .title { font-size: 17px; }
-.VPHome .VPFeature .link-text { padding-top: 18px; }
+.VPHome .VPFeature .box {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  column-gap: 12px;
+  align-items: center;
+  padding: 20px 22px;
+}
+.VPHome .VPFeature .title { font-size: 17px; font-weight: 650; letter-spacing: -.02em; }
+.VPHome .VPFeature :is(.details, .link-text) { grid-column: 1 / -1; padding-top: 12px; }
+.VPHome .VPFeature .details { align-self: start; text-wrap: pretty; }
 .VPHome .VPFeature .link-text-value { font-size: 13px; }
-.VPHome .VPFeature .VPImage { width: 44px; height: 44px; margin-bottom: 17px; }
+.VPHome .VPFeature .box > .VPImage { width: 38px; height: 38px; margin: 0; }
+.VPHome .VPFeature.link:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 2px; }
 .vp-doc :not(pre) > code { overflow-wrap: anywhere; }
 .vp-doc td, .vp-doc th { line-height: 1.65; }
 .api-reference .vp-doc :is(td, th) { padding-inline: 10px; }
@@ -81,15 +95,19 @@
 }
 .vp-doc .deploy-link:hover { color: white; background: var(--vp-button-brand-hover-bg); }
 @media (min-width: 960px) {
-  .VPHome .VPHero { padding-top: calc(var(--vp-nav-height) + 94px); padding-bottom: 88px; }
+  .VPHome .VPHero { padding-top: calc(var(--vp-nav-height) + 68px); padding-bottom: 68px; }
   .VPHome .VPHero .image { flex: 1 1 47%; }
   .VPHome .VPHero .main { flex: 1 1 53%; }
 }
 @media (max-width: 959px) {
+  .VPHome .VPHero { padding-bottom: 40px; }
   .VPHome .VPHero .image { margin: -32px 0 10px; }
   .VPHome .VPHero .image-container { width: min(100%, 380px); height: 246px; }
   .VPHome .VPHero .image-src { width: 94%; max-height: 260px; }
   .VPHome .VPHero .tagline { max-width: 450px; }
+}
+@media (min-width: 768px) and (max-width: 959px) {
+  .VPHome .VPFeatures .item.grid-6 { width: 50%; }
 }
 @media (max-width: 639px) {
   .api-reference .vp-doc .api-key-routes :is(td, th) { padding-inline: 4px; min-width: 0; }
@@ -98,13 +116,15 @@
     font-size: clamp(11px, 3vw, 12px);
     overflow-wrap: normal;
   }
-  .VPHome .VPHero .image { margin-top: -18px; margin-bottom: 0; }
-  .VPHome .VPHero .image-container { height: 186px; }
-  .VPHome .VPHero .image-src { max-height: 206px; }
+  .VPHome .VPHero { padding-bottom: 32px; }
+  .VPHome .VPHero .image { margin-top: -26px; margin-bottom: 4px; }
+  .VPHome .VPHero .image-container { height: 168px; }
+  .VPHome .VPHero .image-src { max-height: 184px; }
   .VPHome .VPHero .VPButton.medium { padding-inline: 14px; font-size: 13px; }
   .VPHome .VPHero .action { padding: 4px; }
-  .VPHome .VPFeature .box { padding: 20px; }
-  .VPHome .VPFeature .link-text { padding-top: 10px; }
+  .VPHome .VPFeature .box { padding: 17px 18px; column-gap: 10px; }
+  .VPHome .VPFeature .box > .VPImage { width: 34px; height: 34px; }
+  .VPHome .VPFeature :is(.details, .link-text) { padding-top: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .VPHome .VPFeature.link:hover { transform: none; }

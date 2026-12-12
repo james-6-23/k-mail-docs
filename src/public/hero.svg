@@ -19,11 +19,12 @@
     <path d="M117 170Q117 157 133 146L247 65Q267 51 287 65L405 146Q420 157 420 170V311Q420 338 394 338H142Q117 338 117 311Z" fill="url(#back)" stroke="#bde2ff" stroke-width="3"/>
     <path d="M122 165L254 253Q268 263 283 253L415 165L280 83Q267 74 253 83Z" fill="#3652cc" opacity=".36"/>
     <g filter="url(#small)">
-      <rect x="161" y="99" width="220" height="200" rx="16" fill="url(#paper)" stroke="white" stroke-width="3"/>
-      <circle cx="204" cy="142" r="21" fill="#e2edff"/>
-      <path d="M210 142a6 6 0 1 1-12 0 6 6 0 0 1 12 0v3c0 5 8 3 8-3a14 14 0 1 0-6 11" stroke="#4983f5" stroke-linecap="round" stroke-width="3"/>
-      <path d="M242 134H350M242 150H312M192 188H346M192 207H321" stroke="#c6defe" stroke-width="8" stroke-linecap="round"/>
-      <path d="M242 134H294" stroke="#87b3fc" stroke-width="8" stroke-linecap="round"/>
+      <path d="M161 279V97Q161 81 177 81H328Q336 81 342 87L375 120Q381 126 381 134V279Z" fill="url(#paper)" stroke="white" stroke-width="3"/>
+      <path d="M335 83V115Q335 127 347 127H379Z" fill="#d1e1ff"/>
+      <path d="M335 84V112Q335 124 347 124H377Z" fill="white"/>
+      <path d="M191 80H226V133L208.5 121L191 133Z" fill="#335cf5"/>
+      <path d="M196 154H346" stroke="#5388ff" stroke-width="11" stroke-linecap="round"/>
+      <path d="M196 177H323M214 200H284" stroke="#a2c5ff" stroke-width="10" stroke-linecap="round"/>
     </g>
     <path d="M117 164L249 247Q269 259 289 247L420 164V311Q420 338 393 338H144Q117 338 117 311Z" fill="url(#front)" stroke="#e5f6ff" stroke-width="3" stroke-linejoin="round"/>
     <path d="M119 320L251 232Q268 221 286 232L418 320Q414 338 394 338H143Q125 338 119 320Z" fill="url(#fold)"/>

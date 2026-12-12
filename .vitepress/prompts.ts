@@ -12,6 +12,11 @@ export const scenarios = [
     en: { title: 'New deployment', hint: 'Set up a fresh K-Mail site and verify the first delivery.' },
   },
   {
+    id: 'actions',
+    zh: { title: 'GitHub Actions', hint: '用自己的 Fork 发布主站，跟踪工作流并验证收信。' },
+    en: { title: 'GitHub Actions', hint: 'Deploy from your fork, follow the workflow run and verify mail delivery.' },
+  },
+  {
     id: 'auto',
     zh: { title: '迁移助手', hint: '先识别 K-Mail、Cloud Mail、Xi-Mail 或其他来源，再选择迁移路径。' },
     en: { title: 'Migration assistant', hint: 'Identify K-Mail, Cloud Mail, Xi-Mail or another source before choosing a migration path.' },
@@ -113,6 +118,10 @@ cf email-routing rules catch-all get --zone "$ZONE_ID"`),
   ].join('\n\n')
 }
 
+const unitChecks = `pnpm --filter mail-web run typecheck
+pnpm --filter mail-web run test
+pnpm --filter mail-worker run test:unit`
+
 function projectChecks(t: Translate) {
   return [
     t('## 检查构建，暂不发布', '## Check the build without deploying'),
@@ -121,13 +130,79 @@ function projectChecks(t: Translate) {
       'After approval, check the build from the k-mail root with Node.js 24 and pnpm 12. Resolve failures before deployment. The mail-worker package’s test script actually deploys a Worker. Use test:unit below for backend tests.',
     ),
     codeBlock(`pnpm install --frozen-lockfile
-pnpm --filter mail-web run typecheck
-pnpm --filter mail-web run test
-pnpm --filter mail-worker run test:unit
+${unitChecks}
 pnpm run build`),
     t(
       '只使用选定的一种发布方式。控制台连接 Git 时读根目录 wrangler.toml。本地发布前执行 `pnpm --filter mail-worker exec wrangler deploy --dry-run`，存在 mail-worker/wrangler.local.toml 时追加 `--config wrangler.local.toml`，仅在后文的正式发布步骤才从根目录执行 `pnpm run deploy`。Actions 在触发前核对 Secrets 和资源 ID，未指定 ID 时可能复用 NAME、NAME-db、NAME-kv 同名资源。CUSTOM_DOMAIN 会直接绑定域名并影响自动初始化地址，演练时不要配置生产域名。',
       'Use one deployment method. Dashboard Git builds use the root wrangler.toml. For local deployment, preview with `pnpm --filter mail-worker exec wrangler deploy --dry-run`, adding `--config wrangler.local.toml` if mail-worker/wrangler.local.toml exists. Reserve `pnpm run deploy` at the root for the deployment step below. Before triggering Actions verify secrets and resource IDs. Omitted IDs may reuse NAME, NAME-db or NAME-kv. CUSTOM_DOMAIN binds the hostname and determines the initialization URL. Keep production domains out of rehearsals.',
+    ),
+  ].join('\n\n')
+}
+
+function actionsSteps(t: Translate) {
+  return [
+    t('## 核对 Fork 和部署目标', '## Check the fork and deployment target'),
+    t(
+      '核实 GitHub 身份、授权的 Fork（`FORK=OWNER/REPO`）、目标分支 `BRANCH` 和远端提交 SHA。检查该提交的工作流、构建脚本、Actions 启用状态和运行权限。确认没有其他流程同时发布到这个 Worker。只操作已授权的 Fork。',
+      'Check the GitHub identity, authorized fork (`FORK=OWNER/REPO`), target `BRANCH` and remote commit SHA. Review the workflow and build scripts at that revision, Actions status and run permissions. Check for other deployments targeting the same Worker. Operate only on the authorized fork.',
+    ),
+    t(
+      '在 Settings → Secrets and variables → Actions 核对名称和可用范围。列出 Secret 名称无法验证取值。缺少 `CLOUDFLARE_API_TOKEN` Secret 时，工作流会依次读取 Variables 中的 `CLOUDFLARE_ACCOUNT_TOKEN` 和 `CLOUDFLARE_API_TOKEN`，留意旧 Fork 的残留配置。敏感值只写入 Secrets。本机登录不会给运行器授权。',
+      'Under Settings → Secrets and variables → Actions, check names and access. Secret names alone cannot verify values. Without the `CLOUDFLARE_API_TOKEN` secret, the workflow falls back to the `CLOUDFLARE_ACCOUNT_TOKEN` and then `CLOUDFLARE_API_TOKEN` variables. Check older forks for stale settings. Use Secrets for sensitive data. Local sign-in does not authenticate the runner.',
+    ),
+    t(
+      '- 核对 `CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_API_TOKEN` 的目标和权限。`NAME` 默认 `k-mail`。缺少 `D1_DATABASE_ID` 或 `KV_NAMESPACE_ID` 时，工作流分别按 NAME 或 NAME-db、NAME 或 NAME-kv 查找，找到就复用，否则新建。新站遇到同名业务资源先停止，更新时显式指定原 ID 和在用的 `R2_BUCKET_NAME`。',
+      '- Verify the target and access for `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. `NAME` defaults to `k-mail`. Without `D1_DATABASE_ID` or `KV_NAMESPACE_ID`, the workflow looks for NAME or NAME-db for D1 and NAME or NAME-kv for KV. It reuses a match or creates a resource. Stop on conflicts for a new site. For updates specify the existing IDs and any `R2_BUCKET_NAME` in use.',
+    ),
+    t(
+      '- 新站核对 `DOMAIN`（如 `["example.com"]`）、`ADMIN`（完整邮箱）、`PASSWORD`（初始密码）、`JWT_SECRET` 和 `INIT_SECRET`。后两项各用独立的 32 字节随机值编码为十六进制。更新时保留原站长、域名、签名密钥、Passkey 来源和文件存储。`PASSWORD` 不重置已有账号。',
+      '- For a new site check `DOMAIN` (e.g. `["example.com"]`), `ADMIN` (full address), initial `PASSWORD`, `JWT_SECRET` and `INIT_SECRET`. Generate two distinct 32-byte random values encoded as hex for the last two. On updates preserve the owner, domains, signing secret, passkey origin and file storage. `PASSWORD` does not reset an existing account.',
+    ),
+    t(
+      '- `CUSTOM_DOMAIN` 只填网站主机名。设置后工作流会绑定该域名、关闭 workers.dev 并向该域名发起初始化。先核实归属和路由，演练不用生产域名。`EMAIL` 只要非空就启用发信绑定，关闭时清除该配置，勿填 `false`。',
+      '- `CUSTOM_DOMAIN` takes a web hostname only. Setting it binds that domain, disables workers.dev and targets the hostname for initialization. Verify ownership and routing first. Keep production domains out of rehearsals. Any nonempty `EMAIL` enables the sending binding. Remove the setting to disable it, including any `false` value.',
+    ),
+    t(
+      '- 前后端分开部署时核对 `CORS_ALLOWED_ORIGINS`。按需确认分析缓存 `ANALYSIS_CACHE` 和登录页项目链接 `PROJECT_LINK`，更新时保留原设置。',
+      '- For separate frontend and backend hosts, verify `CORS_ALLOWED_ORIGINS`. Check the analytics cache (`ANALYSIS_CACHE`) and login page project link (`PROJECT_LINK`) as needed. Preserve existing settings on updates.',
+    ),
+    t('## 确认后触发一次', '## Trigger once after approval'),
+    t(
+      '列出目标、提交、复用或新建的资源、冲突、未核实项、域名变更和回退方案。确认范围后再补配置或启用 Actions。旧站先记录可回退版本、绑定和路由，核实 D1、KV 和文件备份。目标或绑定不明时不要触发。',
+      'Report the target, revision, resources to reuse or create, conflicts, unknowns, domain changes and rollback plan. Get approval before changing settings or enabling Actions. For an existing site record the previous version, bindings and routes and verify D1, KV and file backups. Do not trigger with an ambiguous target or bindings.',
+    ),
+    t(
+      '向 main 推送涉及 mail-worker/、mail-web/、shared/、根 wrangler.toml 或此工作流的修改会自动触发。先在 Actions 页面或用 GitHub CLI 按远端提交 `SHA` 查找已有部署。若目标和配置一致，跟踪已触发的运行，避免重复发布。',
+      'Pushes to main touching mail-worker/, mail-web/, shared/, the root wrangler.toml or this workflow trigger deployment. Look up the remote commit `SHA` in Actions or with GitHub CLI. If the target and configuration match, follow the existing run to avoid duplicate deployments.',
+    ),
+    codeBlock('gh run list --repo "$FORK" --workflow deploy-cloudflare.yml --branch "$BRANCH" --commit "$SHA" --json databaseId,status,conclusion,headSha,event,url'),
+    t(
+      '确需手动触发时，复核分支仍指向已审查的提交。在 Fork 的 Actions → Deploy K-Mail to Cloudflare Workers → Run workflow 选择该分支，或用已授权的 GitHub CLI 执行一次下方命令。无需推送空提交。',
+      'If a manual run is needed, verify the branch still points to the reviewed commit. Select it under Actions → Deploy K-Mail to Cloudflare Workers → Run workflow in the fork, or run the command below once with an authorized GitHub CLI. No empty commit is needed.',
+    ),
+    codeBlock('gh workflow run deploy-cloudflare.yml --repo "$FORK" --ref "$BRANCH"'),
+    t('## 跟踪发布与初始化', '## Follow deployment and initialization'),
+    t(
+      '按仓库、分支、SHA、事件和时间定位运行，记录链接与 `RUN_ID`。在 Actions 中跟踪 Build and Deploy 至结束，或用 `gh run watch "$RUN_ID" --repo "$FORK" --exit-status`。运行器使用 Node.js 24 和 pnpm 12 按锁文件安装依赖，无需重复安装。检查失败时可在依赖就绪的本地仓库复现以下步骤。mail-worker 的 test 脚本会实际部署，后端单测只运行 test:unit。',
+      'Match the run by repository, branch, SHA, event and time. Record its URL and `RUN_ID`. Follow Build and Deploy to completion in Actions or use `gh run watch "$RUN_ID" --repo "$FORK" --exit-status`. The runner uses Node.js 24 and pnpm 12 with the lockfile. Avoid duplicate installs. To diagnose failed checks, reproduce these steps where dependencies are available. The mail-worker test script deploys a Worker. Only use test:unit for backend tests.',
+    ),
+    codeBlock(unitChecks + ' --silent'),
+    t(
+      '依次检查环境校验、KV/D1 解析、生成 mail-worker/wrangler-action.toml、发布 Worker 与静态资源、同步 Secrets 和 Initialize / Upgrade Database。工作流使用生成的配置，本地 wrangler.local.toml 不生效。失败时定位首个出错步骤，核实已创建资源、线上版本和已同步的配置，再决定修复与重试。后续步骤失败时新版本可能已上线。',
+      'Check environment validation, KV/D1 resolution, generation of mail-worker/wrangler-action.toml, Worker and asset deployment, secret sync and Initialize / Upgrade Database in order. The generated config takes precedence over local files. On failure identify the first failing step, resources created, live version and settings applied before planning a fix or retry. A later failure can leave a new version live.',
+    ),
+    t(
+      '即使运行成功，也要查看初始化步骤是否确认返回 `success`。未提供 INIT_SECRET 或未识别目标网址时会跳过。仅在需要且未执行时，核实主站地址、绑定和 Worker 的 init_secret 后安全调用 `GET /api/init/<init_secret>`。遇到 403 核对口令是否一致。遇到 503 检查 init_secret 是否已配置、长度至少 32 位、含至少 12 种不同字符并与 jwt_secret 不同。',
+      'Even after a successful run, check the initialization step for confirmation of `success`. It is skipped if INIT_SECRET or the target URL is missing. Only if needed and skipped, verify the main URL, bindings and Worker init_secret before securely calling `GET /api/init/<init_secret>`. For 403 check for a mismatch. For 503 check that init_secret is configured, has at least 32 characters and 12 distinct characters, and differs from jwt_secret.',
+    ),
+    t('## 验收与回退', '## Verify and prepare for rollback'),
+    t(
+      '回读线上版本、db、kv、ws（MailHub）、assets、每小时定时任务和可选绑定。核实站长与同地址主邮箱归属，请我完成登录。更新时抽查历史邮件和附件。按批准范围配置 Email Routing，用获准的站外邮箱发一封带小附件的测试信，核对实际入箱、实时通知和附件下载，启用外发时验证站外送达。',
+      'Verify the live version, db, kv, ws (MailHub), assets, hourly trigger and optional bindings. Check the owner and matching primary mailbox and have me sign in. For updates sample historical mail and files. Apply approved Email Routing changes and send one authorized external test message with a small attachment. Verify receipt, live notification and download. Test external delivery if sending is enabled.',
+    ),
+    t(
+      '报告运行链接、提交、站点地址、各项证据及未验证项。异常时停止切换，说明已生效的变更。仅代码问题可按批准方案回退原 Worker 版本。回退不会还原 D1、KV 或文件，涉及数据变更时先保存增量、验证恢复方案，再恢复绑定与路由。保留新建资源和备份。',
+      'Report the run URL, commit, site URL, evidence and unverified items. If checks fail, halt cutover and identify changes already applied. For code-only issues follow the approved rollback to the previous Worker version. This does not restore D1, KV or files. If data changed, preserve new writes and test recovery before restoring bindings and routes. Retain new resources and backups.',
     ),
   ].join('\n\n')
 }
@@ -152,11 +227,21 @@ export function promptText(lang: Lang, scenario: Scenario) {
     cloudflareChecks(t),
   ]
 
+  if (scenario === 'actions') {
+    return [
+      ...context(t(
+        '请仅通过已授权的 GitHub Fork 和 .github/workflows/deploy-cloudflare.yml 部署或更新 K-Mail 主站。先核实 Fork、分支和目标账号。换库、跨账号或从其他系统迁入时转到[迁移助手](' + promptUrl('auto') + ')。不要同时从本地或控制台发布，不部署收信子站或文档站。',
+        'Deploy or update the K-Mail main site only through the authorized GitHub fork and .github/workflows/deploy-cloudflare.yml. Check the fork, branch and target account first. For a new database on an existing site, an account move or an import, use the [migration assistant](' + promptUrl('auto') + '). Avoid parallel local or dashboard deployments. Leave sub-servers and the docs site unchanged.',
+      )),
+      actionsSteps(t),
+    ].join('\n\n')
+  }
+
   if (scenario === 'deploy') {
     return [
       ...context(t(
-        '请首次部署 K-Mail 到 Cloudflare Workers 并验证一封站外来信。先核实目标账号、Worker 名、管理员邮箱、网站主机名、收信后缀和部署方式。已有业务数据时停止新站流程，改用[迁移助手](' + promptUrl('auto') + ')。先给出资源复用或新建清单，等我确认范围后再部署。变更线上域名、DNS 或收信路由须在确认范围内。',
-        'Deploy a new K-Mail site on Cloudflare Workers and verify external delivery. Identify the account, Worker name, admin address, web hostname, mail suffixes and deployment method. If live data exists, switch to the [migration assistant](' + promptUrl('auto') + '). List resources to reuse or create and wait for scope approval before deploying. Include live domains, DNS and routing changes in that approval.',
+        '请首次部署 K-Mail 到 Cloudflare Workers 并验证一封站外来信。先核实目标账号、Worker 名、管理员邮箱、网站主机名、收信后缀和部署方式。已有业务数据时改用[迁移助手](' + promptUrl('auto') + ')。若选用 GitHub Actions，转到[工作流部署提示词](' + promptUrl('actions') + ')。先给出资源复用或新建清单，等我确认范围后再部署。变更线上域名、DNS 或收信路由须在确认范围内。',
+        'Deploy a new K-Mail site on Cloudflare Workers and verify external delivery. Identify the account, Worker name, admin address, web hostname, mail suffixes and deployment method. If live data exists, switch to the [migration assistant](' + promptUrl('auto') + '). For GitHub Actions follow the [workflow deployment prompt](' + promptUrl('actions') + '). List resources to reuse or create and wait for scope approval before deploying. Include live domains, DNS and routing changes in that approval.',
       )),
       projectChecks(t),
       t(

@@ -8,7 +8,7 @@ hero:
   tagline: 在 Cloudflare Workers 上搭建自己的域名邮箱，或将现有账号、邮件和附件迁到 K-Mail。
   image:
     src: /hero.svg
-    alt: K-Mail 信封
+    alt: 装着文档和蓝色书签的 K-Mail 信封
   actions:
     - theme: brand
       text: 快速开始
@@ -32,9 +32,9 @@ features:
     linkText: 查看命令
   - icon: { src: /branch.svg, alt: '' }
     title: GitHub Actions
-    details: 在仓库中设置 Secrets，推送代码后自动检查、发布并升级数据库。
+    details: 在自己的 Fork 中配置 Secrets，由工作流检查、部署和初始化主站。
     link: /guide/actions
-    linkText: 配置自动部署
+    linkText: 部署步骤与 Agent 提示词
   - icon: { src: /send.svg, alt: '' }
     title: 域名与邮件收发
     details: 配置邮件路由、域名后缀与发信服务，测试第一封站外来信。

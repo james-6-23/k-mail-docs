@@ -8,7 +8,7 @@ hero:
   tagline: Host your inbox on Cloudflare Workers or bring your existing accounts, messages and files to K-Mail.
   image:
     src: /hero.svg
-    alt: K-Mail envelope
+    alt: K-Mail envelope holding a document with a blue bookmark
   actions:
     - theme: brand
       text: Quick start
@@ -32,9 +32,9 @@ features:
     linkText: View commands
   - icon: { src: /branch.svg, alt: '' }
     title: GitHub Actions
-    details: Configure repository secrets to run checks, deploy code and upgrade the database on push.
+    details: Set up your fork to test, deploy and initialize K-Mail from a workflow.
     link: /en/guide/actions
-    linkText: Set up automation
+    linkText: Setup and agent prompt
   - icon: { src: /send.svg, alt: '' }
     title: Domains & delivery
     details: Set up routing and an outbound provider, then test your first external message.

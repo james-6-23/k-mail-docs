@@ -7,8 +7,10 @@
 - [邮箱工作台](https://k-mail-docs.kyx03.org/guide/workbench) · [通行密钥与 API 密钥](https://k-mail-docs.kyx03.org/guide/passkeys) · [管理中心](https://k-mail-docs.kyx03.org/guide/admin)
 - [域名与邮件收发](https://k-mail-docs.kyx03.org/guide/mail) · [收信子服务器](https://k-mail-docs.kyx03.org/guide/sub-worker) · [更新与回退](https://k-mail-docs.kyx03.org/guide/update)
 
-可以将[迁移助手](https://k-mail-docs.kyx03.org/prompt.md)或[新站部署提示词](https://k-mail-docs.kyx03.org/prompts/deploy.md)直接交给能够读取网址的 Agent。
+把对应的 Markdown 链接交给能够读取网址的 Agent。部署或迁移邮箱时，请打开 `k-mail` 项目。
 
+- [控制台或 Wrangler 新站部署](https://k-mail-docs.kyx03.org/prompts/deploy.md) · [GitHub Actions 部署指南](https://k-mail-docs.kyx03.org/guide/actions) · [GitHub Actions 提示词](https://k-mail-docs.kyx03.org/prompts/actions.md)（在自己的 `k-mail` Fork 中使用）
+- [迁移助手](https://k-mail-docs.kyx03.org/prompt.md) · [迁到新 D1](https://k-mail-docs.kyx03.org/prompts/move.md) · [其他系统导入](https://k-mail-docs.kyx03.org/prompts/convert.md)
 - [Cloud Mail / K-Mail 原库升级](https://k-mail-docs.kyx03.org/guide/migration#upgrade) · [升级提示词](https://k-mail-docs.kyx03.org/prompts/upgrade.md)
 - [从 Xi-Mail 迁入](https://k-mail-docs.kyx03.org/guide/xi-mail) · [Xi-Mail 专用提示词](https://k-mail-docs.kyx03.org/prompts/xi-mail.md)
 
@@ -40,6 +42,6 @@ pnpm run deploy
 
 - `src/guide/` 和 `src/en/guide/`：中英文指南。新增页面时同步维护 `.vitepress/config.mts` 中的导航。
 - `src/api/api-doc.md` 和 `src/en/api/api-doc.md`：中英文 API 文档。两页通过 `@include` 共用 `src/api/examples.md` 中的 cURL 和 JSON 示例，示例文件不单独生成页面。
-- `.vitepress/prompts.ts`：Agent 提示词的唯一来源。构建生成 `/prompt.md`（迁移助手）、`/prompts/{deploy,move,upgrade,xi-mail,convert}.md` 及对应的 `/en/` 版本。`x-mail.md` 是 `xi-mail.md` 的同内容别名。
+- `.vitepress/prompts.ts`：Agent 提示词的唯一来源。构建生成 `/prompt.md`（迁移助手）、`/prompts/{deploy,actions,move,upgrade,xi-mail,convert}.md` 及对应的 `/en/` 版本。`x-mail.md` 是 `xi-mail.md` 的同内容别名。
 - `.vitepress/theme/AgentPrompt.vue`：任务选择、复制文本、复制链接和预览。`src/public/_headers` 设置 Markdown 的响应类型。
 - `src/public/` 中的文件会原样公开，请只存放可公开的站点资源。

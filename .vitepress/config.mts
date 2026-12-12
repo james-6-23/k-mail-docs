@@ -87,7 +87,7 @@ export default defineConfig({
   title: 'K-Mail',
   lang: 'zh-CN',
   description: '在 Cloudflare Workers 上部署和迁移 K-Mail，管理邮箱、通行密钥和 API 授权。',
-  head: [['link', { rel: 'icon', type: 'image/png', href: '/favicon.png' }]],
+  head: [['link', { rel: 'icon', type: 'image/png', sizes: '64x64', href: '/favicon.png?v=docs' }]],
   sitemap: { hostname: docsOrigin },
   transformPageData({ relativePath, frontmatter }) {
     const path = relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
@@ -104,7 +104,8 @@ export default defineConfig({
     },
   },
   themeConfig: {
-    logo: '/logo.png',
+    siteTitle: 'K-Mail <span class="docs-mark">Docs</span>',
+    logo: '/logo.png?v=docs',
     socialLinks: [{ icon: 'github', link: docsRepository }],
     search: {
       provider: 'local',
