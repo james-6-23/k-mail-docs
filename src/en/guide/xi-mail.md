@@ -71,7 +71,7 @@ If conversion yields no permitted domains, stop and review that role. An empty s
 
 - Keep compatible password hashes and salts together only after verifying the authentication formats. Arrange resets for other users. Preserve disabled and deleted states.
 - Do not import `oauth_binding`, `user_two_factor`, active sessions or API tokens directly. Keep affected users restricted until secure rebinding or equivalent protection is ready. Reissue necessary share links.
-- Xi-Mail uses the `EMAIL` binding, while K-Mail uses lowercase `email`. Replace unsupported QueenSMTP or SendFlare settings with a [supported sender](./mail).
+- Xi-Mail uses the `EMAIL` binding, while K-Mail uses lowercase `email`. For Sendflare, [configure a token for each sending domain](./mail#sending) on the new site. Replace QueenSMTP with a supported provider.
 
 ### Files and backgrounds
 
@@ -81,7 +81,7 @@ K-Mail reads from the currently selected store. Copy files under their target lo
 
 ## 5. Reconcile, switch and roll back
 
-Xi-Mail’s `mail-worker-sub` uses `/api/sync` and KV keys prefixed `sub-sync-sw:`. K-Mail’s `mail-sub-worker` uses `/api/pull`, `/api/ack` and a main D1 cursor. **Do not copy old `sub_worker` rows or cursors or connect old nodes directly.** Reconcile the old queue, import missing mail once and [deploy new nodes](./sub-worker) if needed.
+Xi-Mail’s `mail-worker-sub` uses `/api/sync` and KV keys prefixed `sub-sync-sw:`. K-Mail’s `mail-sub-worker` uses `/api/pull`, `/api/v2/ack`, a [queue UUID](./sub-worker#rebind) and a main D1 cursor. **Do not copy old `sub_worker` rows or cursors or connect old nodes directly.** Reconcile the old queue, import missing mail once and [deploy new nodes](./sub-worker) if needed.
 
 1. Compare [row counts](./migration#verify) and ID maps, then compare inbound, sent, unread, stars and attachments per mailbox. Explain seeded users and deduplicated records.
 2. Test admin and ordinary logins, ownership, allowed and denied domains, historical files, external delivery and live updates.

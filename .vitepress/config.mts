@@ -11,6 +11,9 @@ function navigation(en: boolean): DefaultTheme.Config {
   const page = (path: string, zh: string, english: string) => ({ text: t(zh, english), link: `${base}guide/${path}` })
   const start = page('quick-start', '快速开始', 'Quick start')
   const dashboard = page('deploy', '控制台部署', 'Cloudflare dashboard')
+  const workbench = page('workbench', '邮箱工作台', 'Workbench')
+  const passkeys = page('passkeys', '通行密钥与 API 密钥', 'Passkeys & API keys')
+  const admin = page('admin', '管理中心', 'Administration')
   const migration = page('migration', '迁移指南', 'Migration')
   const api = { text: t('API 文档', 'API reference'), link: `${base}api/api-doc` }
   const agent = page('agent', 'Agent 提示词', 'Agent prompts')
@@ -18,6 +21,7 @@ function navigation(en: boolean): DefaultTheme.Config {
     nav: [
       { text: t('首页', 'Home'), link: base },
       { text: t('部署指南', 'Deployment'), link: start.link, activeMatch: '/guide/(quick-start|deploy|cli|actions|mail|sub-worker|faq)' },
+      { text: t('使用指南', 'User guide'), items: [workbench, passkeys, admin], activeMatch: '/guide/(workbench|passkeys|admin)' },
       { ...migration, activeMatch: '/guide/(migration|xi-mail|update)' },
       api,
       agent,
@@ -32,6 +36,7 @@ function navigation(en: boolean): DefaultTheme.Config {
         text: t('邮箱配置', 'Mail setup'),
         items: [page('mail', '域名与邮件收发', 'Domains & delivery'), page('sub-worker', '收信子服务器', 'Receiving sub-servers')],
       },
+      { text: t('使用指南', 'User guide'), items: [workbench, passkeys, admin] },
       { text: t('开发者', 'Developers'), items: [api] },
       {
         text: t('迁移与维护', 'Migration & maintenance'),
@@ -81,7 +86,7 @@ export default defineConfig({
   cleanUrls: true,
   title: 'K-Mail',
   lang: 'zh-CN',
-  description: '使用 Cloudflare Workers 搭建域名邮箱，部署 K-Mail，迁移 D1、邮件与附件。',
+  description: '在 Cloudflare Workers 上部署和迁移 K-Mail，管理邮箱、通行密钥和 API 授权。',
   head: [['link', { rel: 'icon', type: 'image/png', href: '/favicon.png' }]],
   sitemap: { hostname: docsOrigin },
   transformPageData({ relativePath, frontmatter }) {
@@ -94,7 +99,7 @@ export default defineConfig({
     en: {
       label: 'English',
       lang: 'en',
-      description: 'Deploy K-Mail on Cloudflare Workers. Connect your domain and migrate mail, attachments and D1 databases.',
+      description: 'Deploy and migrate K-Mail on Cloudflare Workers. Manage mailboxes, passkeys and API access.',
       themeConfig: navigation(true),
     },
   },

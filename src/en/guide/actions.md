@@ -1,6 +1,6 @@
 # GitHub Actions
 
-The [deployment workflow](https://github.com/james-6-23/k-mail/blob/main/.github/workflows/deploy-cloudflare.yml) checks frontend types and runs backend tests before deploying the main application.
+The [deployment workflow](https://github.com/james-6-23/k-mail/blob/main/.github/workflows/deploy-cloudflare.yml) checks frontend types and runs both frontend and backend tests before deploying the main application.
 
 ## Prepare the repository
 
@@ -28,6 +28,8 @@ For an existing installation read [Migration](./migration) first. Optional overr
 | `R2_BUCKET_NAME` | Name of the existing R2 bucket, if used |
 | `CUSTOM_DOMAIN` | Web hostname, e.g. `mail.example.com`, without a protocol |
 | `EMAIL` | Enable Cloudflare sending. Any nonempty value enables it; remove the secret to disable |
+| `CORS_ALLOWED_ORIGINS` | For a separate frontend, list allowed origins separated by commas, e.g. `https://mail.example.com`. Preserve the [passkey origin](./passkeys#login) |
+| `ANALYSIS_CACHE` | Set to `true` to cache [Analytics](./admin#analytics) in KV or `false` to disable caching |
 
 ::: warning Resource names
 When the IDs are omitted, the workflow tries to reuse `NAME`, `NAME-db` and `NAME-kv` before provisioning new resources. Check for name collisions with production.

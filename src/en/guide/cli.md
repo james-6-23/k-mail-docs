@@ -36,10 +36,15 @@ id = "your-existing-namespace-id"
 
 The local file is ignored by Git. `pnpm run deploy` prefers it. With direct Wrangler commands you need to pass `--config wrangler.local.toml` explicitly.
 
+### Check static assets in older configurations {#assets}
+
+Compare your local file with the current `mail-worker/wrangler.toml`. In the existing `[assets]` section set `not_found_handling = "none"`. Keep `directory`, `binding` and `run_worker_first`. The built `_redirects` file routes `/login` and `/share` to the home page. Retired `/assets/` scripts should return 404. Returning HTML for a missing script can prevent the workbench or admin pages from loading.
+
 ## Check and publish
 
 ```sh
 pnpm --filter mail-web run typecheck
+pnpm --filter mail-web run test
 pnpm test
 pnpm run build
 pnpm run deploy

@@ -1,6 +1,6 @@
 ---
 pageClass: api-reference
-description: Call the K-Mail HTTP API with cURL. Sign in, create temporary mailboxes, send and search mail, restore messages, and manage users and registration codes.
+description: Call the K-Mail API with scoped API keys, sign in with a password or passkey, and manage mailboxes, messages, users and registration codes.
 ---
 
 # API reference
@@ -12,19 +12,53 @@ BASE='https://mail.example.com'
 ```
 
 ::: tip Read your first message
-[Sign in](#login) and put `data.token` directly in the `Authorization` header **without a `Bearer` prefix**. Get `data.account.accountId` from [Current user](#profile), [list messages](#email-list) for that mailbox, then [read a message](#email-detail) by its `emailId`.
+Sign in with a [password](#login) or [passkey](#passkeys) and put `data.token` directly in the `Authorization` header **without a `Bearer` prefix**. Get `data.account.accountId` from [Current user](#profile), [list messages](#email-list) for that mailbox, then [read a message](#email-detail) by its `emailId`. For scripts, check the [API key scopes](#api-key-scopes) first.
 :::
 
 ::: details Headers, parameters and response format
-- Use query parameters for `GET` and `DELETE`. Send a JSON body with `Content-Type: application/json` for `POST` and `PUT`.
-- Use a login token unless the endpoint specifies another form of authentication or allows anonymous access. Check `permKeys` for the permission listed beside each endpoint. The site administrator has `["*"]`.
+- Use query parameters for `GET` and most `DELETE` requests. Send JSON with `Content-Type: application/json` for `POST`, `PUT` and `DELETE` requests that explicitly require a body.
+- `$TOKEN` represents a login session. The permissions beside endpoints correspond to the session’s `permKeys`. The site owner’s session has `["*"]`. Substitute `$KMAIL_TOKEN` only for [authorized endpoints](#api-key-scopes).
 - Replace the sample addresses, passwords and IDs. Responses show selected fields. All dates and times are in UTC.
 - Check the top-level JSON `code` even when the HTTP status is `200`. A `code` of `200` means success. Read `data` for the result, or check `message` and the [error codes](#errors) on failure.
 :::
 
+## Site owner API keys {#api-keys}
+
+1. As the site owner, add a passkey under **Account & security**. If you already have one, follow the [upgrade steps](../guide/passkeys#upgrade) to migrate it or enable sensitive actions. You can use the same passkey for sign-in and API key management.
+2. Open **Admin → API Keys → Create key**. Give each application its own key with the necessary permissions and lifetime. Select **Verify and create**. Every creation or rotation requires fresh verification, even after passkey sign-in.
+3. K-Mail shows the full `km_` token only once, on creation or rotation. Save it in a secret manager and inject it as `KMAIL_TOKEN` at runtime. Keep passwords, session tokens and API keys out of scripts.
+
+For example, grant only `my:query` to read the current account. Send the raw token in `Authorization` without a `Bearer` prefix. The returned `permKeys` lists only this key’s scopes.
+
+<!--@include: @/api/examples.md#api-key-call-->
+
+Existing API tokens remain valid after the upgrade or sign-out. You can resume a paused key. Revocation is permanent. Rotation invalidates the old token immediately and preserves permissions and expiry. See [Manage API keys](../guide/passkeys#api-keys).
+
+### API key scopes {#api-key-scopes}
+
+Each scope allows exactly one method and path. Selecting all scopes only covers the endpoints listed here. Personal mail operations run as the owner. Access to other users’ messages requires separate site-wide scopes.
+
+**List access can expose message bodies and attachment details.** Both `email:query` and `all-email:query` allow full content by default. The `summary=1` parameter affects only that response. It does not restrict what a key can read. Calling `GET /api/email/detail`, restoring from Trash and managing keys still require a login session.
+
+<!--@include: @/api/examples.md#api-key-routes-->
+
+### Issue and manage tokens in a browser {#api-key-management}
+
+Use the site owner’s own web session. `GET /api/api-key/list` returns metadata and versions. It omits full tokens.
+
+1. Send the action and parameters below to `POST /api/api-key/passkey/options` and complete [WebAuthn verification](#passkeys) in the browser.
+2. Submit the same parameters and the new `proof` to the target endpoint. Preserve the values and scope order. Read `data.key` and `data.token` on success.
+
+| `action` | Parameters | Submit after verification |
+| --- | --- | --- |
+| `create` | `name` (1–40 characters), `scopes` (one or more unique scopes), `days` (7, 30, 90, 365 or 0 for no expiry) | `POST /api/api-key/create` |
+| `rotate` | `keyId` and `version` of an active key | `POST /api/api-key/rotate` |
+
+Send `keyId` and `version` with each change. Use `PUT /api/api-key/update` with `name` and `scopes` to edit, or `PUT /api/api-key/setPaused` with a boolean `paused` to pause or resume. Revoke permanently with `DELETE /api/api-key/revoke`, passing `keyId` and `version` as query parameters.
+
 ## Authentication {#auth}
 
-### Sign in {#login}
+### Password sign-in {#login}
 
 `POST /api/login` · No login token required
 
@@ -42,6 +76,26 @@ Copy `data.token` from the response into the same shell. The following requests 
 TOKEN='YOUR_LOGIN_TOKEN'
 ```
 
+### Passkey sign-in and verification {#passkeys}
+
+Use WebAuthn in a browser on the site where you registered the passkey. For separate frontend and API origins, add the frontend origin to `cors_allowed_origins`. Each challenge is single-use and expires after two minutes. After sign-in, challenges are also tied to the session and action. Request a fresh challenge after cancellation, timeout or parameter changes.
+
+1. Send `{"userVerification":"preferred"}` to `POST /api/login/passkey/options` without a session or email address. Use the returned `data` as `optionsJSON`.
+2. Call `startAuthentication({ optionsJSON })` from `@simplewebauthn/browser`. When the user confirms, use the returned `response` to build `proof` as `{ challenge: optionsJSON.challenge, response }`.
+3. Send `{ proof, userVerification: optionsJSON.userVerification }` to `POST /api/login/passkey` and read the session token from `data.token`.
+
+Owners and regular users can both request `preferred` for sign-in. Omitting `userVerification` in both requests defaults to `required`. Registration and passkey approval of sensitive actions always use `required`. Request a challenge and submit the response through the endpoints for that action.
+
+**Managing personal passkeys** requires a session. `GET /api/my/passkey/list` returns `list` and available verification `providers`. Owners also see a `scope` field. An `owner` passkey can approve sensitive actions, `login` is for sign-in only, and `legacy` identifies an old API passkey pending migration.
+
+- To add a passkey, send `name` (1–40 characters) and one identity check to `POST /api/my/passkey/registerOptions`. Regular users can supply their current `password`, a fresh `oauth` authorization (`provider`, `code`, `redirectUri`) for a linked account or `proof` from another passkey. Owners use their current password for initial enrollment and an authorized passkey for subsequent additions.
+- Use the returned `data` as `optionsJSON` in `startRegistration({ optionsJSON })`. Build a new `proof` from the registration challenge and response. Submit `{ name, proof }` to `POST /api/my/passkey/register`.
+- To confirm with an existing passkey, send `action` and its parameters to `POST /api/my/passkey/options`, then follow step 2 above. Use `add` with `name` or `remove`, `enable` or `migrate` with `passkeyId`. For the last three, submit `passkeyId` and `proof` to `POST /api/my/passkey/{action}`. Owners with only sign-in passkeys must also supply their current `password` the first time they enable one for sensitive actions.
+- To rename, submit `passkeyId` and `name` to `POST /api/my/passkey/rename`. Owners must confirm removal with another authorized passkey. Regular users can also confirm removal with their current password or fresh authorization from a linked account.
+- For `oauth`, use a linked `provider` of `github`, `google` or `linuxdo`. Set `redirectUri` to the current frontend origin followed by `/login`.
+
+To change a password, send a new `password` of at least six characters to `PUT /api/my/resetPassword`. Regular users must also supply exactly one of `currentPassword`, `oauth` or a `proof` for the `password` action. Owners must supply `currentPassword` and, once enrolled, the corresponding `proof`. To delete the owner account, request a `deleteAccount` challenge and send `{ proof }` in the JSON body of `DELETE /api/my/delete`.
+
 ### Current user {#profile}
 
 `GET /api/my/loginUserInfo`
@@ -57,22 +111,40 @@ TOKEN='YOUR_LOGIN_TOKEN'
 | `role.accountCount` | Mailbox limit, including the primary address. Users without list permission get the current count in the top-level `accountCount` |
 | `role.sendType` | `day` daily quota, `count` total quota, `internal` local mail only, `ban` sending disabled |
 | `role.sendCount`, `sendCount` | Sending quota and current usage, respectively. A limit of `0` or `null` means no numerical cap |
+| `appearance` | Saved [appearance preferences](../guide/workbench#appearance), or `null` before the first save. Omitted on read failure or when using an API key |
+
+### Sync appearance {#appearance}
+
+`PUT /api/my/appearance` · Login session only
+
+Send all 10 fields directly in the request body. See [valid appearance options](https://github.com/james-6-23/k-mail/blob/main/shared/appearance.mts). The response contains the saved object in `data`. Use `?initial=1` to import local settings only if none exist. Otherwise the server returns the existing preferences. If [Current user](#profile) omits `appearance`, avoid overwriting saved settings with local defaults.
+
+<!--@include: @/api/examples.md#appearance-->
 
 ### Site settings and verification {#website-config}
 
 `GET /api/setting/websiteConfig` · Login optional
 
-`loginDomains` contains the suffixes shown on the sign-in page. For anonymous requests, `domainList` contains the same suffixes. With a valid login token it includes all configured domains. Role restrictions still apply when adding a mailbox.
+`loginDomains` contains the [sign-in page suffixes](../guide/mail#login-domains), or an empty array when hidden. For anonymous requests, `domainList` contains the same suffixes. With a valid login token it includes all configured domains. [Role restrictions](../guide/mail#roles) still apply when adding a mailbox.
 
 <!--@include: @/api/examples.md#website-config-->
 
 `register`, `manyEmail`, `addEmail` and `send` control registration, multiple mailboxes, adding addresses and sending mail. `0` enables a feature and `1` disables it. For registration codes, `regKey` is `0` for required, `1` for disabled or `2` for optional.
 
+| [Sign-in setting](../guide/passkeys#settings) | Controls | Default |
+| --- | --- | --- |
+| `passkeyLogin` | Passkey sign-in | `0` enabled |
+| `passkeyRegister` | Passkey enrollment for regular users | `0` enabled |
+| `passkeyMax` | Passkeys per account, 1–20 | `10` |
+| `passwordLogin` | Password sign-in, password registration and `POST /api/user/add` | `0` enabled |
+
+Set a switch to `1` to disable it. Disabling passkey sign-in or enrollment leaves verification for sensitive owner actions in place. Before disabling passwords, the owner must sign in with a passkey on this site. Keep both passkey switches enabled and ensure other accounts have an alternative sign-in method. Request [verification](#passkeys) for `disablePassword` and send only `{ passwordLogin: 1, proof }` to `PUT /api/setting/set`.
+
 Each verification mode below is `0` for always, `1` for never or `2` for a usage threshold. In threshold mode, check the corresponding flag. When verification is required, use `siteKey` to complete Turnstile and pass the result as `token` in the request body.
 
 | Action | Mode | Threshold reached |
 | --- | --- | --- |
-| Sign in | `loginVerify` | `loginVerifyOpen` |
+| Password sign-in | `loginVerify` | `loginVerifyOpen` |
 | Register | `registerVerify` | `regVerifyOpen` |
 | Add or generate a mailbox | `addEmailVerify` | `addVerifyOpen` |
 
@@ -116,6 +188,12 @@ Lists your addresses by descending `sort`, then ascending `accountId`. Use `page
 | `focus` | integer | — | With `lookup=1`, look up just this ID. The result is still in `list` |
 
 <!--@include: @/api/examples.md#account-list-->
+
+### Pin or unpin mailboxes {#account-pin}
+
+`PUT /api/account/setAsTop` · Login session only
+
+Send `{"accountId":43}` to pin one secondary address or `{"accountIds":[43,44]}` to pin several. Unpin one at a time with `{"accountId":43,"pinned":false}`. The primary address stays first. Addresses pinned together are sorted by ascending `accountId`.
 
 ### Add an address {#account-add}
 
@@ -193,9 +271,13 @@ Lists received or sent messages. Omit `emailId` on the first request. Keep your 
 
 In a message row, `code` is the extracted verification code and `isStar: 1` means starred. Use `latestEmail.emailId` to [fetch new mail](#email-latest), not to page through older messages.
 
+Incoming previews (`summary=1`) also contain an `actionLink`. It is `null` when no link is recognized. Otherwise it contains `url`, `hostname` and `kind` (`verify`, `login`, `reset`, `invite` or `security`). A message can have [both a link and a code](../guide/workbench#notifications).
+
 **Advanced search** accepts up to 12 space-separated terms and 512 characters in total. Use `from:`, `to:`, `subject:`, `body:`, `code:`, `is:read`, `is:unread`, `has:code` and `has:attachment`. For date ranges, `after:2026-12-01 before:2027-01-01` includes the first day and excludes the last.
 
 <!--@include: @/api/examples.md#email-search-->
+
+To group mail by sender, call `GET /api/email/senders?accountId=42&allReceive=0` with a login session. The response lists up to 300 groups by descending message count. Pass the selected group’s `name` and `domain` together as `senderName` and `senderDomain` to filter the message list by that exact group.
 
 ### Message and attachments {#email-detail}
 
@@ -258,13 +340,19 @@ Separate sending returns an object shaped like `{"emails":[],"failedRecipients":
 
 `POST /api/email/translate`
 
-Available when `translate` is `true` in [site settings](#website-config). Supply `emailId` and a target `lang` of `zh` or `en`. `format` defaults to `text`. Request `html` for paired `segments`. If the service cannot extract paragraphs, it falls back to plain text. Check the returned `format`.
+Available when [translation is enabled](../guide/admin#translate) and site settings return `translate: true`. Supply `emailId` and a target `lang` of `zh` or `en`. For site-wide mail, use `POST /api/allEmail/translate` with a login session that has `all-email:query`.
+
+- `format` defaults to `text` and returns `text`. When requesting `html`, render according to the returned `format`. An `html` response contains `segments` with source `src` and translation `dst`. If `partial: true`, keep the original for missing paragraphs. Partial results are not cached.
+- If no paragraphs can be extracted, the service translates plain text directly. If every paragraph fails and plain text succeeds, the response includes `fallback: true` and leaves the HTML cache intact. A `truncated: true` response covers only part of the message.
+- Cache hits (`cached: true`) do not count against the daily limit. Only the owner can see `provider` and the main `model`. Cached translations may return their original model name. Older entries may omit it.
 
 <!--@include: @/api/examples.md#translate-->
 
 ## Personal Trash {#trash}
 
-All operations in this section require `email:delete`. Deleting a message moves it to Trash regardless of the synchronized deletion setting. Retention defaults to 30 days. An earlier mailbox expiration takes precedence.
+All operations in this section require `email:delete`. For API keys, that scope only allows moving mail to Trash. All `/api/email/trash/*` endpoints require a login session.
+
+Deleting a message moves it to Trash regardless of the synchronized deletion setting. The [retention setting](../guide/admin#retention) `trashRetentionDays` defaults to 30 days and accepts 1–3650. Each move sets an expiration date. An earlier mailbox expiration takes precedence.
 
 ### Move messages to Trash {#email-delete}
 
@@ -347,7 +435,7 @@ For the full message, send `token` and `emailId` to `POST /api/mail-share/conten
 
 ## Administration: users {#users}
 
-For user, site-wide mail and registration code management, use the `$TOKEN` from [signing in](#login) with an account that has the indicated permissions.
+To manage users, site-wide mail and registration codes, use a session with the indicated permissions or a site owner API key for [authorized endpoints](#api-key-scopes).
 
 ### List users {#user-list}
 
@@ -380,7 +468,7 @@ For user, site-wide mail and registration code management, use the `$TOKEN` from
 | --- | --- | --- | --- |
 | `email` | string | Yes | Full address on a configured domain. Also creates the primary mailbox |
 | `password` | string | Yes | At least 6 characters |
-| `type` | integer | No | [Role ID](#roles). Omit for the default role |
+| `type` | integer | No | [Role ID](#roles). Omit for the default role. API keys must omit this field |
 
 <!--@include: @/api/examples.md#user-add-->
 
@@ -388,7 +476,7 @@ For user, site-wide mail and registration code management, use the `$TOKEN` from
 
 `PUT /api/user/setStatus` · `user:set-status`
 
-Supply integer `userId` and `status` values. `0` enables the account, `1` disables it. Disabling a user invalidates all of their sessions.
+Supply integer `userId` and `status` values. `0` enables the account, `1` disables it. Disabling a user invalidates all of their sessions. API keys cannot change the owner’s status.
 
 <!--@include: @/api/examples.md#user-status-->
 
@@ -402,11 +490,28 @@ Supply integer `userId` and `status` values. `0` enables the account, `1` disabl
 
 `DELETE /api/user/delete` · `user:delete`
 
-The `userIds` query parameter takes one or more comma-separated user IDs. This permanently deletes the users, their mailboxes, messages and third-party sign-in links.
+The `userIds` query parameter takes one or more comma-separated user IDs. This permanently deletes the users, their mailboxes, messages and third-party sign-in links. The list must exclude the site owner.
 
 <!--@include: @/api/examples.md#user-delete-->
 
+## Site administration {#settings}
+
+Use a login session to read `GET /api/setting/query` (`setting:query`) and update via `PUT /api/setting/set` (`setting:set`). Send each setting as a separate JSON request. Avoid sending the entire settings response back. See [sign-in settings](#website-config) to change login methods.
+
+- [Choose sign-in domains](../guide/mail#login-domains) with `{"loginDomains":["@example.com","@example.org"]}`. The first valid domain is the default. Send `{"loginDomains":null}` for all domains or `{"loginDomain":1}` to hide the list.
+- [Set Trash retention](../guide/admin#retention) with `{"trashRetentionDays":30}`. Choose an integer from 1 to 3650. The new value applies to future moves to Trash.
+- [Configure Sendflare](../guide/mail#sending) with `{"sendflareTokens":{"example.com":"YOUR_SENDFLARE_TOKEN"}}` for a configured domain. An empty string removes that domain’s token. Never submit a masked value.
+
 ## Administration: mail {#admin-mail}
+
+### Analytics {#analytics}
+
+`GET /api/analysis/echarts` · Login session with `analysis:query`
+
+- Supply `view=dashboard`, `range` (`today`, `24h`, `7`, `15`, `30` or `90`) and `timeZone` (e.g. `Asia/Shanghai`). Compare `summary` with `previous` and `series` with `prior` for the [two periods](../guide/admin#analytics). Read `domains` for receiving domains and `delivery` for delivery results. Use `refresh=1` to recalculate.
+- To get a single domain’s trend, keep the same time zone and range. Set `view=domain` and pass `domain` and `at` (the snapshot’s `generatedAt` in milliseconds, within 24 hours). The returned array contains incoming mail counts for the intervals in `series`.
+
+<!--@include: @/api/examples.md#analytics-->
 
 ### List site-wide mail {#all-email-list}
 
@@ -424,7 +529,11 @@ Search across users. `userEmail` is the owner’s sign-in address. Use `emailId`
 | `searchType`, `text` | string | Search `any`, `subject`, `content`, `sender`, `senderAddress`, `recipientAddress`, `user`, `account` or `code` |
 | `textMatch` | string | `include` substring (default), `left` prefix, `eq` exact |
 
+Combine different `searchType` fields with `q.<field>`. All conditions must match and share one `textMatch` mode. For the same field, `searchType` and `text` take precedence. The `any` field checks the subject, sender name, addresses and code. Select `content` explicitly to search bodies.
+
 <!--@include: @/api/examples.md#all-email-list-->
+
+To fetch new site-wide mail, call `GET /api/allEmail/latest?emailId=104&forward=1&summary=1` with a login session that has `all-email:query`. This returns up to 50 newer incoming messages in ascending ID order. List filters do not carry over.
 
 ### Delete messages by ID {#all-email-delete}
 
@@ -438,7 +547,7 @@ Pass the required `emailIds` query parameter as comma-separated message IDs. Thi
 
 `GET /api/allEmail/batchDelete/preview` · `all-email:delete`
 
-Preview the selection before deleting it permanently. Here `type` is a **text match mode** and must be `eq`, `left` or `include`. Supply at least one nonempty text filter or a complete time range.
+A login session is required to [preview and run cleanup](../guide/admin#cleanup). An API key with the same scope can only delete by ID. Here `type` is a **text match mode** and must be `eq`, `left` or `include`. Supply at least one nonempty text filter or a complete time range.
 
 | Query parameter | Description |
 | --- | --- |
@@ -480,7 +589,7 @@ Use the optional `code` query parameter to filter by prefix. `count` is the numb
 
 ### Usage history {#key-history}
 
-`GET /api/regKey/history` · `reg-key:query`
+`GET /api/regKey/history` · Sessions require `reg-key:query`. API keys require `reg-key:history`.
 
 Requires the integer query parameter `regKeyId`. Returns addresses and registration times for users who registered with this code.
 
@@ -496,7 +605,7 @@ Pass the required `regKeyIds` query parameter as comma-separated IDs. Use `DELET
 
 ## Server integrations {#public-api}
 
-`/api/public/*` uses a **site-wide token** for querying mail across users and provisioning users. Use a [login token](#login) for ordinary mailbox operations.
+`/api/public/*` uses a separate **site-wide token** (`$PUBLIC_TOKEN`) for querying mail across users and provisioning users. For new scripts, first check whether a [scoped API key](#api-keys) covers the required endpoints.
 
 ### Generate a site token {#public-token}
 
@@ -544,10 +653,12 @@ Use `Accept-Language: en` or `Accept-Language: zh` to select the message languag
 | `code` | What to check |
 | --- | --- |
 | `400` | Parameter formats, ID arrays, date ranges or the Turnstile response |
-| `401` | Check the token type and header. Sign in again if the session expired |
-| `403` | Check `permKeys`, allowed domains, the sending switch and quota |
+| `401` | Check the header. Sign in again if the session expired. Check whether the API key was paused, expired, rotated or revoked |
+| `403` | Check session permissions or the key’s method and path, site switches, domains and quotas. Retry passkey verification on the original site |
 | `404` | Message unavailable, Trash entry expired or share no longer valid |
-| `409` | Missing, expired or mismatched cleanup preview. Request a new preview |
+| `409` | Refresh the key version or check sign-in settings and passkey limits. Request a new cleanup preview if stale |
+| `410` | `registerOptions`, `register` and `remove` under `/api/api-key/passkey/` have been retired. Use [personal passkeys](#passkeys) |
+| `428` | The owner needs an authorized passkey. Add, migrate or enable one under **Account & security** |
 | `429` | Request limit reached. Wait for the interval indicated in `message` |
 | `501` | A business rule failed, e.g. the address is already taken. Follow `message` |
 | `500`, `502` | Check `message`, main Worker logs, database and KV bindings, and upstream services |

@@ -1,6 +1,6 @@
 # GitHub Actions
 
-适合通过 GitHub Fork 维护站点。工作流位于 [deploy-cloudflare.yml](https://github.com/james-6-23/k-mail/blob/main/.github/workflows/deploy-cloudflare.yml)，主站部署前会进行前端类型检查和后端单元测试。
+适合通过 GitHub Fork 维护站点。工作流位于 [deploy-cloudflare.yml](https://github.com/james-6-23/k-mail/blob/main/.github/workflows/deploy-cloudflare.yml)，主站部署前会进行前端类型检查、前端测试和后端单元测试。
 
 ## 1. 准备凭据
 
@@ -28,6 +28,8 @@
 | `R2_BUCKET_NAME` | 已有 R2 桶名，使用 R2 时填写 |
 | `CUSTOM_DOMAIN` | 可选网站主机名，如 `mail.example.com`，不含协议 |
 | `EMAIL` | 需要 Cloudflare 发信时填 `true`。任何非空值都会启用，关闭时删除该项 |
+| `CORS_ALLOWED_ORIGINS` | 前后端分开部署时填写允许的前端来源，多个用英文逗号分隔，例如 `https://mail.example.com`。请保留 [Passkey 绑定来源](./passkeys#login) |
+| `ANALYSIS_CACHE` | 填 `true` 启用[数据分析](./admin#analytics)的 KV 缓存，填 `false` 关闭 |
 
 ::: warning 同名资源
 未指定资源 ID 时，工作流会先按 `NAME`、`NAME-db` 和 `NAME-kv` 查找可复用的资源，找不到才创建。新站同样要先确认没有重名的生产资源。

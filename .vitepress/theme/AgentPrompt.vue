@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, nextTick } from 'vue'
 import { useData } from 'vitepress'
-import { cloudflareSetup, docsOrigin, promptPath, promptText, scenarios, type Lang, type Scenario } from '../prompts'
+import { cloudflareCli, cloudflareSetup, docsOrigin, promptPath, promptText, scenarios, type Lang, type Scenario } from '../prompts'
 
 const props = defineProps<{ scope?: 'migration' | Scenario }>()
 const { lang } = useData()
@@ -72,8 +72,10 @@ async function copy(link = false) {
       <div class="agent-text" tabindex="0">{{ text }}</div>
     </details>
     <small>
-      {{ t('已包含', 'Includes the') }}
-      <a :href="cloudflareSetup" target="_blank" rel="noopener">{{ t('Cloudflare 官方 Agent 环境配置指南', 'official Cloudflare agent setup guide') }} ↗</a>
+      {{ t('已包含', 'Includes') }}
+      <a :href="cloudflareCli" target="_blank" rel="noopener">{{ t('Cloudflare CLI 只读检查', 'Cloudflare CLI read-only checks') }} ↗</a>
+      {{ t('和', 'and') }}
+      <a :href="cloudflareSetup" target="_blank" rel="noopener">Agent Setup ↗</a>
     </small>
   </section>
 </template>
@@ -142,6 +144,7 @@ summary code { color: var(--vp-c-text-2); font-size: 12px; }
   font: 13px/1.75 var(--vp-font-family-mono);
 }
 small { color: var(--vp-c-text-2); font-size: 12px; }
+small a { display: inline-block; }
 @media (max-width: 480px) {
   .agent-panel { padding: 14px; }
   button { padding: 6px 9px; }

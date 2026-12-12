@@ -1,3 +1,53 @@
+<!-- #region api-key-call -->
+::: code-group
+
+```sh [cURL]
+curl -sS "$BASE/api/my/loginUserInfo" \
+  -H "Authorization: $KMAIL_TOKEN"
+```
+
+```json [JSON]
+{
+  "code": 200,
+  "message": "success",
+  "data": {
+    "userId": 1,
+    "email": "admin@example.com",
+    "type": 0,
+    "permKeys": ["my:query"]
+  }
+}
+```
+
+:::
+<!-- #endregion api-key-call -->
+
+<!-- #region api-key-routes -->
+<div class="api-key-routes">
+
+| Scope | HTTP | Endpoint |
+| --- | --- | --- |
+| `account:query` | `GET` | [`/api/account/list`](#account-list) |
+| `email:query` | `GET` | [`/api/email/list`](#email-list) |
+| `email:send` | `POST` | [`/api/email/send`](#send) |
+| `account:add` | `POST` | [`/api/account/add`](#account-add) |
+| `account:delete` | `DELETE` | [`/api/account/delete`](#account-delete) |
+| `email:delete` | `DELETE` | [`/api/email/delete`](#email-delete) |
+| `my:query` | `GET` | [`/api/my/loginUserInfo`](#profile) |
+| `user:query` | `GET` | [`/api/user/list`](#user-list) |
+| `user:add` | `POST` | [`/api/user/add`](#user-add) |
+| `user:set-status` | `PUT` | [`/api/user/setStatus`](#user-status) |
+| `user:delete` | `DELETE` | [`/api/user/delete`](#user-delete) |
+| `all-email:query` | `GET` | [`/api/allEmail/list`](#all-email-list) |
+| `all-email:delete` | `DELETE` | [`/api/allEmail/delete`](#all-email-delete) |
+| `reg-key:query` | `GET` | [`/api/regKey/list`](#key-list) |
+| `reg-key:history` | `GET` | [`/api/regKey/history`](#key-history) |
+| `reg-key:add` | `POST` | [`/api/regKey/add`](#key-add) |
+| `reg-key:delete` | `DELETE` | [`/api/regKey/delete`](#key-delete) |
+
+</div>
+<!-- #endregion api-key-routes -->
+
 <!-- #region login -->
 ::: code-group
 
@@ -36,6 +86,7 @@ curl -sS "$BASE/api/my/loginUserInfo" \
     "name": "alex",
     "type": 2,
     "sendCount": 3,
+    "appearance": null,
     "account": {
       "accountId": 42,
       "email": "alex@example.com",
@@ -61,6 +112,26 @@ curl -sS "$BASE/api/my/loginUserInfo" \
 :::
 <!-- #endregion profile -->
 
+<!-- #region appearance -->
+```sh
+curl -sS -X PUT "$BASE/api/my/appearance?initial=1" \
+  -H "Authorization: $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "mode": "system",
+    "visualStyle": "liquidGlass",
+    "darkColorTheme": "midnight",
+    "lightColorTheme": "skyLight",
+    "accentColor": "theme",
+    "glassIntensity": "balanced",
+    "ambientGlow": true,
+    "uiDensity": "comfortable",
+    "fontScale": "default",
+    "readerTheme": "auto"
+  }'
+```
+<!-- #endregion appearance -->
+
 <!-- #region website-config -->
 ::: code-group
 
@@ -76,6 +147,10 @@ curl -sS "$BASE/api/setting/websiteConfig"
     "domainList": ["@example.com"],
     "loginDomains": ["@example.com"],
     "register": 0,
+    "passwordLogin": 0,
+    "passkeyLogin": 0,
+    "passkeyRegister": 0,
+    "passkeyMax": 10,
     "regKey": 2,
     "manyEmail": 0,
     "addEmail": 0,
@@ -287,6 +362,7 @@ curl -sS "$BASE/api/email/list?accountId=42&allReceive=0&summary=1" \
         "toEmail": "alex@example.com",
         "subject": "Weekly report",
         "code": "",
+        "actionLink": null,
         "type": 0,
         "status": 0,
         "unread": 0,
@@ -447,7 +523,7 @@ curl -sS -X POST "$BASE/api/email/send" \
 curl -sS -X POST "$BASE/api/email/translate" \
   -H "Authorization: $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"emailId":105,"lang":"zh","format":"text"}'
+  -d '{"emailId":105,"lang":"zh","format":"html"}'
 ```
 
 ```json [JSON]
@@ -455,10 +531,13 @@ curl -sS -X POST "$BASE/api/email/translate" \
   "code": 200,
   "message": "success",
   "data": {
-    "format": "text",
+    "format": "html",
     "lang": "zh",
     "subject": "周报",
-    "text": "请查看附件中的报告。",
+    "segments": [
+      { "src": "See the attached report.", "dst": "请查看附件中的报告。" }
+    ],
+    "partial": false,
     "truncated": false,
     "cached": true
   }
@@ -724,7 +803,7 @@ curl -sS "$BASE/api/role/selectUse" \
 curl -sS -X POST "$BASE/api/user/add" \
   -H "Authorization: $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"email":"taylor@example.com","password":"NEW_PASSWORD","type":2}'
+  -d '{"email":"taylor@example.com","password":"NEW_PASSWORD"}'
 ```
 
 ```json [JSON]
@@ -766,13 +845,24 @@ curl -sS -X DELETE "$BASE/api/user/delete?userIds=18,19" \
 :::
 <!-- #endregion user-delete -->
 
+<!-- #region analytics -->
+```sh
+curl -sS -G "$BASE/api/analysis/echarts" \
+  -H "Authorization: $TOKEN" \
+  -d 'view=dashboard&range=7' \
+  --data-urlencode 'timeZone=Asia/Shanghai'
+```
+<!-- #endregion analytics -->
+
 <!-- #region all-email-list -->
 ::: code-group
 
 ```sh [cURL]
 curl -sS -G "$BASE/api/allEmail/list" \
   -H "Authorization: $TOKEN" \
-  -d 'type=receive&userEmail=alex&summary=1&size=10'
+  -d 'type=receive&hasAttachment=1&summary=1&size=10' \
+  --data-urlencode 'q.senderAddress=example.org' \
+  --data-urlencode 'q.subject=Weekly report'
 ```
 
 ```json [JSON]

@@ -22,6 +22,8 @@ Pick a task and give the full prompt to an agent with project access. Alternativ
 3. Record baseline table counts. Back up the database and actual files, and test recovery in isolation. A SQL export may contain mail, password hashes and service credentials; protect it outside the repository.
 4. Browser drafts are local. Save important drafts before changing the site URL.
 
+**Keep the original frontend origin** (scheme, hostname and port) for passkeys. Mail domains in `domain` are separate from the sign-in URL. Adding an alias or allowing cross-origin requests does not transfer credentials. If you must change the URL, test [another sign-in method](./passkeys#settings) first and keep the original site accessible for owner approvals.
+
 For a D1 source, set `SOURCE_D1` to the database name and `BACKUP_SQL` to a new absolute file path. Verify the source account and run these commands at the root of `k-mail`. Export temporarily blocks other D1 requests.
 
 ```sh
@@ -43,10 +45,15 @@ pnpm --filter mail-worker exec wrangler d1 info "$TARGET_D1"
 pnpm --filter mail-worker exec wrangler d1 execute "$TARGET_D1" --remote --command="SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name"
 ```
 
-Only after verifying the empty target, import the full backup:
+Once the target is confirmed empty, leave the original backup intact and set `IMPORT_SQL` to a protected working copy. Check the following tables in that copy if present.
+
+- Keep Trash records and expirations in `email_trash`, pending cleanup in `mail_object_gc`, account preferences in `user_appearance` and per-domain credentials in `sendflare_token`. Check the destination object store before resuming cleanup. The `email.is_del=1` flag alone cannot reconstruct personal Trash.
+- Preserve `user_passkey`, `api_key_passkey` and `api_key` as stored. Keep user links, credential IDs, public keys, counters, `origin`, existing `owner_email` values, token hashes, scopes, expiry, pause and revocation status. Do not merge tables or grant permissions manually.
+- Keep the schema of `user_passkey_challenge` and `api_key_challenge`. Skip their temporary verification records.
+- For split imports, load both passkey tables before creating their triggers. Triggers can skip conflicting rows or remove a matching legacy row. Compare counts and ownership for all three persistent tables after import, before the owner verifies any legacy passkey.
 
 ```sh
-pnpm --filter mail-worker exec wrangler d1 execute "$TARGET_D1" --remote --file="$BACKUP_SQL"
+pnpm --filter mail-worker exec wrangler d1 execute "$TARGET_D1" --remote --file="$IMPORT_SQL"
 ```
 
 3. Preserve primary keys, links, indexes, triggers and auto-increment sequences. For `Statement too long` split multi-row inserts. For a single large message use parameterized writes without truncation.
@@ -61,6 +68,8 @@ Compare the source schema to [K-Mail initialization](https://github.com/james-6-
 - **Wrangler**: specify the original name and bindings in `mail-worker/wrangler.local.toml` and [deploy the same Worker](./cli).
 
 **Never reimport the dump into the original database.** Keep `admin`, `domain`, `jwt_secret`, password hashes and salts. Supported legacy hashes upgrade on successful login. Check the Actions upgrade step before triggering manual initialization.
+
+Owners with existing passkeys should follow the [upgrade steps](./update#passkeys) at the original URL. Verify legacy API passkeys individually. Existing API tokens do not need reissuing.
 
 ## C · Migrate from Xi-Mail {#xi-mail}
 
@@ -93,7 +102,7 @@ Review settings on the target. Do not blindly copy third-party credentials, admi
 | KV `kv` | Rebuild the settings cache in fresh KV. Users sign in again. Preserve any files and metadata before replacing a namespace |
 | R2 `r2` / S3 | Keep or copy objects under `attachments/` and `static/background/`; verify keys, size, contents and metadata |
 | Secrets | Configure a new Worker separately. Retain `jwt_secret` for encrypted personal Telegram bot tokens. Use a distinct `init_secret` |
-| Sub-servers | Preserve their separate D1 databases, pending and quarantined mail and sync cursors. See [quarantine](./sub-worker#isolation) |
+| Sub-servers | Keep separate D1 databases, pending and quarantined mail. Check the queue identity in `sub_meta` against `sub_worker.instance_id` and `cursor` on the main site. See [database changes](./sub-worker#rebind) |
 
 ## Verification and cutover {#verify}
 
@@ -108,11 +117,14 @@ SELECT (SELECT COUNT(*) FROM "user") AS users,
 ```
 
 - Verify admin and ordinary user logins, roles, mailbox ownership, historical messages, stars, attachments and expiration.
-- Switch the web hostname and check MX/TXT and Catch-all for each mail domain. Update OAuth callbacks, webhooks and sub-server `main_url`. Keep only one main site pulling from each sub-server.
+- For existing K-Mail sites, spot-check Trash ownership and expirations, saved appearance, sign-in domains and API key scopes. Test keys only with authorized read-only calls.
+- Keep the original web address available. Check MX, TXT and [routing destinations](./mail) for each domain, including named rules and any apex Catch-all. Update OAuth callbacks, webhooks and sub-server `main_url` if the URL changes. [Upgrade the main site first](./sub-worker#upgrade) and allow only one main site to pull mail.
 - Replay buffered mail. Test external delivery, sending and live updates, then resume scheduled jobs. Document outstanding differences.
 
 ## Rollback {#rollback}
 
 Stop cutover if checks fail. Keep the original deployment and backups. If the new site accepted writes, pause and reconcile that delta before reverting the Worker, bindings and routing. **Rolling back code does not restore D1, KV or files.** Review the recovery point and mail to replay before restoring D1.
+
+After [verified migration](./passkeys#upgrade), older versions can no longer find the moved credentials in `api_key_passkey`. Test owner sign-in and sensitive actions on a copy. Reconcile passkey removals and token rotations, pauses and revocations since the backup to avoid restoring invalidated access.
 
 References: [D1 import and export](https://developers.cloudflare.com/d1/best-practices/import-export-data/) · [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)

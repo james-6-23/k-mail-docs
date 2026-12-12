@@ -14,9 +14,25 @@
 
 Both `admin` and `password` must be present for first-time initialization. Changing the `password` variable does not reset an existing administrator. Check the original sign-in method and Turnstile hostname settings.
 
+## Passkey sign-in works but API key creation fails {#owner}
+
+Confirm you are the owner identified by `admin`. Check the labels under **Appearance & Settings → Account & Security**. Enable sensitive actions for a sign-in-only passkey. If you have an **API only** passkey, [verify and migrate it](./passkeys#upgrade) first. Each creation or rotation needs a new approval at the original site. If you receive `410`, reload the old page and use the new passkey controls.
+
+## A script gets 401 or 403 with an API key {#api-key}
+
+Send the main site’s `km_` token directly in `Authorization` without `Bearer`. Check the JSON `code`. For `401`, check whether the key expired, was paused, rotated or revoked. For `403`, use **Admin → API Keys → Permission check** to check the [HTTP method and path](../api/api-doc#api-key-scopes). If it passes, read `message` and check site settings, role restrictions and the target of the operation.
+
 ## External messages never arrive
 
-Use a real, unexpired mailbox. Check MX/TXT, Email Routing, matching rules and the Catch-all destination, then check the receiving switch and role restrictions. The website and email suffix are independent. See [Domains & delivery](./mail).
+Send a test message from an external provider to a real, unexpired mailbox. Check MX/TXT, Email Routing and the [matching rule](./mail) for the mail domain. Enabled named rules take precedence over the apex Catch-all. Subdomains added under a parent zone require full address rules. Verify the destination Worker, then check the receiving switch and role restrictions. The website and email suffix are independent.
+
+## A blank admin page or update notice after deployment {#assets}
+
+Save unfinished work and select **Reload page**. If pages such as All Mail still fail to open, check that the frontend and Worker were deployed together. For older `wrangler.local.toml` files, [update static asset handling](./cli#assets) so missing scripts do not return the home page HTML.
+
+## Why is a deleted message missing from Trash? {#trash}
+
+Check for `email:delete`, clear any [Trash filters](./workbench#trash) and verify that the original mailbox is active. Older messages marked deleted before the upgrade do not appear in Trash. Expired messages, mail from expired temporary addresses and mail [purged by an admin](./admin#cleanup) cannot be restored from Trash.
 
 ## Historical mail disappeared after updating
 

@@ -11,11 +11,26 @@ Open the [K-Mail repository](https://github.com/james-6-23/k-mail) in an agent s
 3. Authenticate to Cloudflare locally. Tell the agent which resources to use. Keep passwords, tokens and database exports out of chat.
 4. Check the database and file storage named in the plan. Expect a redacted report with tests, outstanding work and rollback instructions.
 
-## Official environment setup
+## Check Cloudflare resources with an agent {#cf}
 
-The [Cloudflare Agent Setup prompt](https://developers.cloudflare.com/agent-setup/prompt.md) explains skills, MCP servers and the optional CLI. Every K-Mail prompt includes that link.
+Every prompt includes read-only [Cloudflare CLI (`cf`)](https://developers.cloudflare.com/cf/) checks. The agent verifies the account, Worker, D1, KV and optional R2, then checks MX, TXT and the effective [Email Routing rules](./mail) for the receiving domain. Resolve name collisions, access issues and incomplete pagination before creating or reusing resources.
 
-This repository uses Wrangler. If you already have an authenticated installation, check the target account with `wrangler whoami`. Follow the selected K-Mail prompt for the actual deployment or migration.
+**Keep using Wrangler if you already have it.** K-Mail uses its own scripts and Wrangler to build, deploy and import or export D1. Moving mail does not require `cf migrate`, which [converts project configuration](https://developers.cloudflare.com/cf/wrangler/). Without `cf`, the agent can use Wrangler, an authorized MCP server or the dashboard.
+
+::: details Optional Cloudflare CLI setup
+Follow [Install and sign in](https://developers.cloudflare.com/cf/get-started/). Skip installation if you already have the Cloudflare CLI. Approve the first interactive sign-in in your browser. Wrangler and `cf` store separate logins.
+
+```sh
+pnpm add --global cf
+cf --version
+cf auth login
+cf auth whoami
+```
+
+For [CI or unattended runs](https://developers.cloudflare.com/cf/ci/), provide `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` through a secure environment. The environment token takes precedence over a stored login. When switching accounts, verify the site and receiving domain separately.
+:::
+
+Check `cf --help` for available commands. Recent releases support `cf cli search "list email routing rules"` for commands and `cf docs search "email routing subdomains"` for documentation. On older versions, start with `cf email-routing --help`. See [cf for coding agents](https://developers.cloudflare.com/cf/agents/) and [Cloudflare Agent Setup](https://developers.cloudflare.com/agent-setup/prompt.md).
 
 ## Public Markdown endpoints
 

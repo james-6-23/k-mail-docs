@@ -11,11 +11,26 @@
 3. 在本地完成 Cloudflare 登录和密钥配置。只需告诉 Agent 非敏感的资源名称和目标，不要把密码、令牌或数据库导出文件粘贴到聊天中。
 4. 迁移时请核对它列出的库和文件存储。结束后，应能看到脱敏的操作记录、验证结果、待办与回退方法。
 
-## 官方环境配置
+## 让 Agent 核对 Cloudflare 资源 {#cf}
 
-[Cloudflare 官方 Agent Setup 提示词](https://developers.cloudflare.com/agent-setup/prompt.md) 介绍如何为不同 Agent 配置 Cloudflare Skills、MCP 和可选 CLI。上面的每一份 K-Mail 提示词都附有该链接。
+每份提示词都包含 [Cloudflare CLI（`cf`）](https://developers.cloudflare.com/cf/) 的只读检查。Agent 会先核对账号、Worker、D1、KV 和可选 R2，再检查收信域名的 MX、TXT 和实际生效的 [Email Routing 规则](./mail)。遇到同名资源、权限不足或分页未查完时，先核实，再决定能否复用或新建。
 
-本仓库使用 Wrangler。已安装并授权时，运行 `wrangler whoami` 核对目标账号即可。部署和迁移任务以所选的 K-Mail 提示词为准。
+**已有 Wrangler 可以继续使用。** K-Mail 的构建、发布和 D1 导入导出沿用仓库脚本与 Wrangler。搬迁邮箱数据无需运行 `cf migrate`，该命令会[转换项目配置](https://developers.cloudflare.com/cf/wrangler/)。没有 `cf` 时，Agent 可通过 Wrangler、已授权的 MCP 或控制台核实资源。
+
+::: details 可选配置 Cloudflare CLI
+按[官方安装与登录步骤](https://developers.cloudflare.com/cf/get-started/)操作。已有 Cloudflare CLI 时跳过安装。首次交互登录需要本人在浏览器中确认，`cf` 和 Wrangler 各自保存登录状态。
+
+```sh
+pnpm add --global cf
+cf --version
+cf auth login
+cf auth whoami
+```
+
+在 [CI 或无人值守环境](https://developers.cloudflare.com/cf/ci/)中，通过安全环境注入 `CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID`。环境中的令牌优先于本地登录。切换账号时，分别核对站点和收信域名归属。
+:::
+
+如需查找命令，先用 `cf --help` 确认版本支持的功能。新版可用 `cf cli search "list email routing rules"` 查命令，用 `cf docs search "email routing subdomains"` 查文档。旧版可以逐级查看 `cf email-routing --help`。详见 [cf 的 Agent 指南](https://developers.cloudflare.com/cf/agents/)和 [Cloudflare Agent Setup](https://developers.cloudflare.com/agent-setup/prompt.md)。
 
 ## 公开 Markdown 地址
 

@@ -71,7 +71,7 @@ K-Mail 的空白名单表示允许所有域名。如果转换后一个域名都�
 
 - 核实两端的密码验证方式后，才可成对保留兼容的密码哈希和盐；不兼容的账号安排密码重置。保留禁用和删除状态。
 - `oauth_binding`、`user_two_factor`、旧登录会话和 API Token 不直接导入。为 OAuth 或两步验证用户确认重新绑定或等效保护方案，完成前保持受限。需要使用的分享链接重新签发。
-- Xi-Mail 的 Cloudflare 发信绑定为 `EMAIL`，K-Mail 使用小写 `email`。QueenSMTP、SendFlare 等配置不能直接沿用，按[发信说明](./mail)重新配置支持的服务。
+- Xi-Mail 的 Cloudflare 发信绑定为 `EMAIL`，K-Mail 使用小写 `email`。使用 Sendflare 时，按[发信说明](./mail#sending)为每个发件域名重新配置 Token。使用 QueenSMTP 的站点需改配支持的发信服务。
 
 ### 附件与背景
 
@@ -81,7 +81,7 @@ K-Mail 读取当前选定的存储引擎。把文件按目标逻辑键复制到�
 
 ## 5. 对账、切换和回退
 
-Xi-Mail 的 `mail-worker-sub` 通过 `/api/sync` 同步，进度保存在 KV 的 `sub-sync-sw:` 前缀下。K-Mail 的 `mail-sub-worker` 使用 `/api/pull`、`/api/ack` 与主站 D1 游标。**不要复制旧 `sub_worker` 行或游标，也不要让新主站直接拉取旧子站。** 先对账旧队列、补齐遗漏并去重，再按需[部署新子站](./sub-worker)。
+Xi-Mail 的 `mail-worker-sub` 通过 `/api/sync` 同步，进度保存在 KV 的 `sub-sync-sw:` 前缀下。K-Mail 的 `mail-sub-worker` 使用 `/api/pull`、`/api/v2/ack`、[队列 UUID](./sub-worker#rebind) 与主站 D1 游标。**不要复制旧 `sub_worker` 行或游标，也不要让新主站直接拉取旧子站。** 先对账旧队列、补齐遗漏并去重，再按需[部署新子站](./sub-worker)。
 
 1. 对照[行数核验 SQL](./migration#verify)及新旧 ID 映射，核对每个邮箱的收件、发件、未读、星标和附件数量。解释管理员预置记录和去重产生的差异。
 2. 用管理员和普通用户分别验证登录、邮箱归属、允许与禁止的域名、历史附件、外部收发及实时更新。

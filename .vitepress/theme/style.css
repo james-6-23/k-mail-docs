@@ -30,6 +30,14 @@
   box-shadow: 0 3px 9px rgba(42, 88, 200, .19);
 }
 .VPNavBarTitle .title { font-size: 18px; font-weight: 700; letter-spacing: -.6px; }
+/* 为中等宽度下的双语导航留出空间，保留搜索按钮和快捷键。 */
+@media (min-width: 768px) and (max-width: 1139px) {
+  .VPNavBar .VPNavBarSearch { padding-left: 12px; }
+  .VPNavBar .DocSearch-Button { justify-content: center; padding: 0; width: 40px; }
+  .VPNavBar .DocSearch-Search-Icon { margin-right: 0; }
+  .VPNavBar :is(.DocSearch-Button-Placeholder, .DocSearch-Button-Keys) { display: none; }
+  .VPNavBarMenu :is(.VPNavBarMenuLink, .VPNavBarMenuGroup > .button) { padding-inline: 6px; }
+}
 .VPHome { margin-bottom: 68px !important; }
 .VPHome .VPHero .main { flex-shrink: 1; }
 .VPHome .VPHero .name { letter-spacing: -.045em; font-weight: 760; }
@@ -84,6 +92,12 @@
   .VPHome .VPHero .tagline { max-width: 450px; }
 }
 @media (max-width: 639px) {
+  .api-reference .vp-doc .api-key-routes :is(td, th) { padding-inline: 4px; min-width: 0; }
+  .api-reference .api-key-routes :not(pre) > code {
+    padding-inline: 2px;
+    font-size: clamp(11px, 3vw, 12px);
+    overflow-wrap: normal;
+  }
   .VPHome .VPHero .image { margin-top: -18px; margin-bottom: 0; }
   .VPHome .VPHero .image-container { height: 186px; }
   .VPHome .VPHero .image-src { max-height: 206px; }

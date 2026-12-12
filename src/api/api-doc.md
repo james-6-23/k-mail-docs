@@ -1,6 +1,6 @@
 ---
 pageClass: api-reference
-description: 用 cURL 调用 K-Mail 主站 API，登录、管理临时邮箱、收发和搜索邮件、恢复回收站邮件，以及管理用户和注册码。
+description: 调用 K-Mail API，使用站长 API 密钥授权脚本，通过密码或 Passkey 登录，管理邮箱、邮件、用户和注册码。
 ---
 
 # API 文档
@@ -12,19 +12,53 @@ BASE='https://mail.example.com'
 ```
 
 ::: tip 第一次读取收件箱
-[登录](#login)取得 `data.token`，将它原样放进 `Authorization` 请求头，**不加 `Bearer` 前缀**。再从[当前用户](#profile)取得 `data.account.accountId`，用它查[邮件列表](#email-list)，最后用列表中的 `emailId` 读取[邮件详情](#email-detail)。
+用[密码](#login)或 [Passkey](#passkeys) 登录，将 `data.token` 原样放进 `Authorization` 请求头，**不加 `Bearer` 前缀**。从[当前用户](#profile)取得 `data.account.accountId`，用它查[邮件列表](#email-list)，最后用列表中的 `emailId` 读取[邮件详情](#email-detail)。脚本接入请先查[站长 API 密钥的授权范围](#api-key-scopes)。
 :::
 
 ::: details 请求头、参数与返回格式
-- `GET`、`DELETE` 用 URL 查询参数；`POST`、`PUT` 用 JSON 请求体，设置 `Content-Type: application/json`。
-- 除标明免登录或使用其他令牌的接口外，都需要登录。接口旁标注的权限可在 `permKeys` 中查看，站点管理员为 `["*"]`。
+- `GET`、`DELETE` 通常用 URL 查询参数。`POST`、`PUT` 和明确要求请求体的 `DELETE` 用 JSON，设置 `Content-Type: application/json`。
+- 下文的 `$TOKEN` 表示登录会话。接口旁的权限对应会话的 `permKeys`，站长会话为 `["*"]`。仅在[已授权接口](#api-key-scopes)中可将 `$TOKEN` 替换为 `$KMAIL_TOKEN`。
 - 请替换示例地址、密码和 ID。响应只列出常用字段，日期时间均为 UTC。
 - 即使 HTTP 状态为 `200`，也要检查 JSON 顶层的 `code`。`code: 200` 表示成功，结果在 `data` 中；失败时查看 `message` 和[错误码](#errors)。
 :::
 
+## 站长 API 密钥 {#api-keys}
+
+1. 站长在「账户与安全」中添加通行密钥。已有凭证时按[升级说明](../guide/passkeys#upgrade)验证并迁移或启用敏感操作，无需再为 API 单独绑定。
+2. 打开「管理中心 → API 密钥 → 创建密钥」，为每个应用单独选择所需接口和有效期，点击「验证并创建」。即使刚用 Passkey 登录，每次创建或轮换密钥仍须重新验证。
+3. 完整的 `km_` Token 仅在创建或轮换时显示一次。将它保存到密钥管理器，运行时注入环境变量 `KMAIL_TOKEN`。请勿将账号密码、会话或密钥写入脚本。
+
+例如，只勾选 `my:query` 后即可查询当前账号。`Authorization` 直接传 Token，不加 `Bearer`。此时 `permKeys` 只列出这把密钥的授权。
+
+<!--@include: @/api/examples.md#api-key-call-->
+
+升级或退出登录不会使已签发的 API Token 失效。停用后可恢复，撤销不可恢复。轮换会立即作废旧 Token，权限和到期日保持不变。详见[密钥管理](../guide/passkeys#api-keys)。
+
+### API 密钥可用接口 {#api-key-scopes}
+
+每项授权只允许表中的方法和路径。全选也不包含未来新增的接口。个人邮箱操作以站长身份执行，访问其他用户的邮件需单独授予全站邮件权限。
+
+**列表权限可以读取正文和附件信息。** `email:query` 和 `all-email:query` 对应的列表默认返回完整内容。`summary=1` 只改变本次响应，不能限制密钥的读取范围。`GET /api/email/detail`、恢复回收站邮件和管理密钥等操作仍需登录会话。
+
+<!--@include: @/api/examples.md#api-key-routes-->
+
+### 在网页中签发和管理 Token {#api-key-management}
+
+仅限站长本人的网页登录会话。`GET /api/api-key/list` 返回密钥信息和版本号，不返回完整 Token。
+
+1. 向 `POST /api/api-key/passkey/options` 提交下表中的操作和参数，在浏览器中完成 [WebAuthn 验证](#passkeys)。
+2. 将同一组参数和本次 `proof` 提交到相应接口。保持参数值和权限顺序不变。成功后读取 `data.key` 和 `data.token`。
+
+| `action` | 操作参数 | 验证后提交 |
+| --- | --- | --- |
+| `create` | `name`（1–40 字符）、`scopes`（至少一项且不重复）、`days`（7、30、90 或 365 天，0 表示长期有效） | `POST /api/api-key/create` |
+| `rotate` | 可用密钥的 `keyId`、`version` | `POST /api/api-key/rotate` |
+
+编辑时向 `PUT /api/api-key/update` 传 `keyId`、`version`、`name`、`scopes`。停用或恢复时向 `PUT /api/api-key/setPaused` 传 `keyId`、`version` 和布尔值 `paused`。永久撤销用 `DELETE /api/api-key/revoke`，查询参数为 `keyId`、`version`。
+
 ## 登录与会话 {#auth}
 
-### 登录 {#login}
+### 密码登录 {#login}
 
 `POST /api/login` · 免登录
 
@@ -42,6 +76,26 @@ BASE='https://mail.example.com'
 TOKEN='YOUR_LOGIN_TOKEN'
 ```
 
+### Passkey 登录与操作验证 {#passkeys}
+
+请在绑定通行密钥的原站点用浏览器完成 WebAuthn。前后端分离部署时，前端来源须列入 `cors_allowed_origins`。每个挑战有效期为 2 分钟，只能使用一次。登录后的挑战还绑定当前会话和具体操作。取消、超时或修改参数后，重新获取挑战。
+
+1. 免登录调用 `POST /api/login/passkey/options`，提交 `{"userVerification":"preferred"}`，无需邮箱。将返回的 `data` 作为 `optionsJSON`。
+2. 网页通过 `@simplewebauthn/browser` 调用 `startAuthentication({ optionsJSON })`，用户确认后得到 `response`。将 `{ challenge: optionsJSON.challenge, response }` 作为 `proof`。
+3. 向 `POST /api/login/passkey` 提交 `{ proof, userVerification: optionsJSON.userVerification }`，从 `data.token` 取登录令牌。
+
+站长与普通账号登录都可使用 `preferred`。两次请求都省略 `userVerification` 时，服务端按 `required` 验证。注册通行密钥和用它确认敏感操作始终要求 `required`，须使用对应操作的挑战和提交接口。
+
+**管理个人通行密钥**需要登录会话。`GET /api/my/passkey/list` 返回 `list` 和可用于验证的 `providers`。站长还会看到 `scope`，其中 `owner` 可确认敏感操作，`login` 仅供登录，`legacy` 是待迁移的旧 API 凭证。
+
+- 添加时向 `POST /api/my/passkey/registerOptions` 提交 `name`（1–40 字符）和一种身份证明。普通用户可选当前密码 `password`、已关联账号的新授权 `oauth`（`provider`、`code`、`redirectUri`）或已有通行密钥的 `proof`。站长首次绑定使用当前密码，后续添加使用已授权通行密钥确认。
+- 将返回的 `data` 作为 `optionsJSON` 调用 `startRegistration({ optionsJSON })`，用注册结果和本次挑战组成新的 `proof`。向 `POST /api/my/passkey/register` 提交 `{ name, proof }`。
+- 需要已有通行密钥确认时，先向 `POST /api/my/passkey/options` 提交 `action` 和对应参数，按上面的第 2 步生成 `proof`。添加用 `add` 和 `name`，移除、启用或迁移分别用 `remove`、`enable`、`migrate` 和 `passkeyId`。后三项向 `POST /api/my/passkey/{action}` 提交 `passkeyId` 和 `proof`。站长仅有登录凭证时，首次启用还要提交当前 `password`。
+- 重命名用 `POST /api/my/passkey/rename`，提交 `passkeyId` 和 `name`。移除时，站长须用另一把已授权通行密钥确认。普通用户也可改用当前密码或已关联账号重新授权。
+- 使用 `oauth` 时，`provider` 为已关联的 `github`、`google` 或 `linuxdo`，`redirectUri` 为当前前端来源加 `/login`。
+
+修改密码用 `PUT /api/my/resetPassword`，新 `password` 至少 6 个字符。普通用户另传 `currentPassword`、`oauth` 或 `password` 操作的 `proof` 三者之一。站长须提交 `currentPassword`，已有凭证时还要提交该操作的 `proof`。站长注销账号用 `deleteAccount` 挑战，在 `DELETE /api/my/delete` 的 JSON 请求体中提交 `{ proof }`。
+
 ### 当前用户 {#profile}
 
 `GET /api/my/loginUserInfo`
@@ -57,22 +111,40 @@ TOKEN='YOUR_LOGIN_TOKEN'
 | `role.accountCount` | 邮箱数量上限，含主邮箱。无列表权限时，顶层 `accountCount` 是已用数量 |
 | `role.sendType` | `day` 每日限额，`count` 总限额，`internal` 仅可站内发信，`ban` 禁止发信 |
 | `role.sendCount`、`sendCount` | 前者是发件额度，后者是已用次数。数量上限为 `0` 或 `null` 表示不限数量 |
+| `appearance` | 账号保存的[外观设置](../guide/workbench#appearance)。还没保存时为 `null`，读取失败或使用 API 密钥时省略此字段 |
+
+### 同步外观 {#appearance}
+
+`PUT /api/my/appearance` · 仅登录会话
+
+请求体直接传完整的 10 个字段，取值见[外观选项](https://github.com/james-6-23/k-mail/blob/main/shared/appearance.mts)。成功后 `data` 是保存的外观对象。首次导入本机设置时加 `?initial=1`，已有设置时只返回账号中的值。若[当前用户](#profile)响应缺少 `appearance`，不要用本地默认值覆盖。
+
+<!--@include: @/api/examples.md#appearance-->
 
 ### 站点配置与人机验证 {#website-config}
 
 `GET /api/setting/websiteConfig` · 可免登录
 
-`loginDomains` 是登录页展示的后缀。匿名请求的 `domainList` 与它相同；携带有效登录令牌时，`domainList` 返回站点全部后缀。添加邮箱还要满足角色的域名限制。
+`loginDomains` 是[登录页展示的后缀](../guide/mail#login-domains)，隐藏时为空数组。匿名请求的 `domainList` 与它相同。携带有效登录令牌时，`domainList` 返回站点全部后缀。添加邮箱还要满足[角色的域名限制](../guide/mail#roles)。
 
 <!--@include: @/api/examples.md#website-config-->
 
 `register`、`manyEmail`、`addEmail`、`send` 分别控制注册、多邮箱、添加邮箱和发信，`0` 开启，`1` 关闭。`regKey` 为 `0` 时注册必须填注册码，`1` 关闭，`2` 选填。
 
+| [登录设置](../guide/passkeys#settings) | 含义 | 默认值 |
+| --- | --- | --- |
+| `passkeyLogin` | 通行密钥登录 | `0` 开启 |
+| `passkeyRegister` | 普通用户添加通行密钥 | `0` 开启 |
+| `passkeyMax` | 每个账号的通行密钥上限，取值 1–20 | `10` |
+| `passwordLogin` | 密码登录、密码注册及 `POST /api/user/add` | `0` 开启 |
+
+三个开关均用 `1` 关闭。关闭通行密钥登录或添加不会取消站长的敏感操作验证。关闭密码登录前，站长须在本站用 Passkey 成功登录，并确保两个 Passkey 开关开启、其他账号有可用的替代登录方式。用 `disablePassword` 获取[操作验证](#passkeys)，单独向 `PUT /api/setting/set` 提交 `{ passwordLogin: 1, proof }`。
+
 下表的验证模式为 `0` 时每次都要验证，`1` 时无需验证，`2` 时按次数触发。按次数验证时，对应的状态为 `true` 就要用 `siteKey` 完成 Turnstile 验证，并在请求体传入 `token`。
 
 | 操作 | 验证模式 | 当前状态 |
 | --- | --- | --- |
-| 登录 | `loginVerify` | `loginVerifyOpen` |
+| 密码登录 | `loginVerify` | `loginVerifyOpen` |
 | 注册 | `registerVerify` | `regVerifyOpen` |
 | 添加或随机生成邮箱 | `addEmailVerify` | `addVerifyOpen` |
 
@@ -116,6 +188,12 @@ TOKEN='YOUR_LOGIN_TOKEN'
 | `focus` | integer | — | 配合 `lookup=1` 只查指定邮箱，结果仍在 `list` 中 |
 
 <!--@include: @/api/examples.md#account-list-->
+
+### 置顶与取消置顶 {#account-pin}
+
+`PUT /api/account/setAsTop` · 仅登录会话
+
+置顶一个副邮箱传 `{"accountId":43}`，批量置顶传 `{"accountIds":[43,44]}`。取消置顶须逐个传 `{"accountId":43,"pinned":false}`。主邮箱始终优先，同批邮箱按 `accountId` 升序排列。
 
 ### 添加邮箱 {#account-add}
 
@@ -193,9 +271,13 @@ TOKEN='YOUR_LOGIN_TOKEN'
 
 `list` 中的 `code` 是邮件验证码，`isStar: 1` 表示已加星标。`latestEmail.emailId` 可用于[增量收信](#email-latest)，它和向后翻页用的游标不同。
 
-**高级搜索**：用空格组合最多 12 个条件，总长最多 512 个字符。支持 `from:`、`to:`、`subject:`、`body:`、`code:`、`is:read`、`is:unread`、`has:code` 和 `has:attachment`。日期用 `after:2026-12-01 before:2027-01-01`，包含起始日，不包含结束日。
+来信摘要（`summary=1`）还会返回 `actionLink`。未识别时为 `null`，识别时包含 `url`、`hostname` 和 `kind`（`verify`、`login`、`reset`、`invite`、`security`）。[操作链接和验证码](../guide/workbench#notifications)可同时出现。
+
+**高级搜索**允许用空格组合最多 12 个条件，总长最多 512 个字符。支持 `from:`、`to:`、`subject:`、`body:`、`code:`、`is:read`、`is:unread`、`has:code` 和 `has:attachment`。日期用 `after:2026-12-01 before:2027-01-01`，包含起始日，不包含结束日。
 
 <!--@include: @/api/examples.md#email-search-->
+
+**按发件人分组**时，用登录会话请求 `GET /api/email/senders?accountId=42&allReceive=0`，按邮件数量降序返回最多 300 组。把选中组的 `name` 和 `domain` 作为 `senderName`、`senderDomain` 一起传给邮件列表，精确筛选该组。
 
 ### 邮件详情与附件 {#email-detail}
 
@@ -258,13 +340,19 @@ TOKEN='YOUR_LOGIN_TOKEN'
 
 `POST /api/email/translate`
 
-当[站点配置](#website-config)的 `translate` 为 `true` 时可用。必填 `emailId` 和目标语言 `lang`（`zh` 或 `en`）。`format` 默认 `text`；传 `html` 时优先返回段落对照 `segments`，无法提取段落时退回纯文本。以响应的 `format` 为准。
+[启用翻译](../guide/admin#translate)后，站点配置的 `translate` 为 `true`。传入 `emailId` 和目标语言 `lang`（`zh` 或 `en`）。翻译全站邮件用 `POST /api/allEmail/translate`，需要有 `all-email:query` 权限的登录会话。
+
+- `format` 默认 `text`，返回 `text`。请求 `html` 时按响应的 `format` 渲染。`html` 返回 `segments` 数组，每项含原文 `src` 和译文 `dst`。若 `partial: true`，保留未译段落的原文，此次结果不缓存。
+- 无法提取段落时直接返回纯文本。段落全部翻译失败后成功改译纯文本时，返回 `fallback: true`，不会覆盖富文本缓存。`truncated: true` 表示仅翻译了部分内容。
+- `cached: true` 不计每日次数。只有站长能看到服务名 `provider` 和主要模型 `model`。缓存可返回生成时记录的模型，旧记录可能缺失。
 
 <!--@include: @/api/examples.md#translate-->
 
 ## 个人回收站 {#trash}
 
-以下操作都需要 `email:delete`。个人删除邮件统一移入回收站，不受「同步删除」开关影响。默认保留 30 天，临时邮箱提前到期时以邮箱期限为准。
+以下操作都需要 `email:delete`。API 密钥的这项授权仅允许移入回收站，所有 `/api/email/trash/*` 接口均需登录会话。
+
+个人删除邮件统一移入回收站，不受「同步删除」开关影响。`trashRetentionDays` [默认 30 天，可设为 1–3650 天](../guide/admin#retention)。移入时确定期限，临时邮箱提前到期时以邮箱期限为准。
 
 ### 删除邮件（移入回收站） {#email-delete}
 
@@ -347,7 +435,7 @@ TOKEN='YOUR_LOGIN_TOKEN'
 
 ## 管理：用户 {#users}
 
-用户、全站邮件和注册码管理都使用[登录](#login)返回的 `$TOKEN`，请用具有相应权限的账号登录。
+管理用户、全站邮件和注册码时，可使用有相应权限的登录会话，或在[已授权的接口](#api-key-scopes)使用站长 API 密钥。
 
 ### 用户列表 {#user-list}
 
@@ -380,7 +468,7 @@ TOKEN='YOUR_LOGIN_TOKEN'
 | --- | --- | --- | --- |
 | `email` | string | 是 | 使用已配置域名的完整邮箱地址，同时创建主邮箱 |
 | `password` | string | 是 | 至少 6 个字符 |
-| `type` | integer | 否 | [角色 ID](#roles)，省略时使用默认角色 |
+| `type` | integer | 否 | [角色 ID](#roles)，省略时使用默认角色。使用 API 密钥时必须省略 |
 
 <!--@include: @/api/examples.md#user-add-->
 
@@ -388,7 +476,7 @@ TOKEN='YOUR_LOGIN_TOKEN'
 
 `PUT /api/user/setStatus` · `user:set-status`
 
-必填 `userId` 和 `status`，均为整数。`0` 启用，`1` 禁用。禁用会使该用户的所有登录会话失效。
+必填 `userId` 和 `status`，均为整数。`0` 启用，`1` 禁用。禁用会使该用户的所有登录会话失效。使用 API 密钥时不能修改站长本人的状态。
 
 <!--@include: @/api/examples.md#user-status-->
 
@@ -402,11 +490,28 @@ TOKEN='YOUR_LOGIN_TOKEN'
 
 `DELETE /api/user/delete` · `user:delete`
 
-必填查询参数 `userIds`，多个用户 ID 用英文逗号分隔。用户、邮箱、邮件及第三方登录绑定会一并永久删除。
+必填查询参数 `userIds`，多个用户 ID 用英文逗号分隔。用户、邮箱、邮件及第三方登录绑定会一并永久删除。列表中不能包含站长本人。
 
 <!--@include: @/api/examples.md#user-delete-->
 
+## 管理：站点设置 {#settings}
+
+用登录会话读取 `GET /api/setting/query`（`setting:query`），通过 `PUT /api/setting/set`（`setting:set`）修改。每项设置单独发送 JSON 请求，不要把查询结果整份回传。修改登录方式另见[登录设置](#website-config)。
+
+- [指定登录页域名](../guide/mail#login-domains)时，传 `{"loginDomains":["@example.com","@example.org"]}`，首个有效项为默认值。传 `{"loginDomains":null}` 恢复全部，传 `{"loginDomain":1}` 隐藏列表。
+- [设置回收站保留期](../guide/admin#retention)时，传 `{"trashRetentionDays":30}`，天数为 1–3650 的整数，仅影响新移入的邮件。
+- [配置 Sendflare](../guide/mail#sending) 时，按域名传 `{"sendflareTokens":{"example.com":"YOUR_SENDFLARE_TOKEN"}}`。域名必须已配置，空字符串会删除对应凭据。不要回传脱敏值。
+
 ## 管理：全站邮件 {#admin-mail}
+
+### 数据分析 {#analytics}
+
+`GET /api/analysis/echarts` · 登录会话，`analysis:query`
+
+- 传 `view=dashboard`、`range`（`today`、`24h`、`7`、`15`、`30`、`90`）和 `timeZone`（例如 `Asia/Shanghai`）。`summary` 和 `previous` 是[本期和上期](../guide/admin#analytics)汇总，`series` 和 `prior` 是趋势，`domains` 和 `delivery` 分别是收件域名和投递结果。传 `refresh=1` 可重新计算。
+- 查单域名趋势时，保持原时区和范围，改用 `view=domain`，传入 `domain` 和 `at`（快照的 `generatedAt` 毫秒值，限 24 小时内）。返回与 `series` 各时段对应的收信量数组。
+
+<!--@include: @/api/examples.md#analytics-->
 
 ### 全站邮件列表 {#all-email-list}
 
@@ -424,7 +529,11 @@ TOKEN='YOUR_LOGIN_TOKEN'
 | `searchType`、`text` | string | 按 `any`、`subject`、`content`、`sender`、`senderAddress`、`recipientAddress`、`user`、`account` 或 `code` 搜索 |
 | `textMatch` | string | `include` 包含（默认），`left` 前缀，`eq` 完全匹配 |
 
+可用 `q.字段名` 叠加不同的 `searchType` 字段。所有条件同时满足，共用 `textMatch`。同名时优先使用 `searchType` 和 `text`。`any` 搜索主题、发件人名称、收发地址和验证码，查正文请显式指定 `content`。
+
 <!--@include: @/api/examples.md#all-email-list-->
+
+增量查询全站来信用 `GET /api/allEmail/latest?emailId=104&forward=1&summary=1`，须使用有 `all-email:query` 权限的登录会话。按 ID 升序返回最多 50 封较新的来信，不继承列表筛选条件。
 
 ### 永久删除指定邮件 {#all-email-delete}
 
@@ -438,7 +547,7 @@ TOKEN='YOUR_LOGIN_TOKEN'
 
 `GET /api/allEmail/batchDelete/preview` · `all-email:delete`
 
-先预览再永久删除。这里的 `type` 是**文本匹配方式**，必须传 `eq`、`left` 或 `include`。至少提供一个非空文本条件或一组时间范围。
+仅允许登录会话[预览和执行清理](../guide/admin#cleanup)，API 密钥的同名授权只适用于按 ID 删除。这里的 `type` 是**文本匹配方式**，必须传 `eq`、`left` 或 `include`。至少提供一个非空文本条件或一组时间范围。
 
 | 查询参数 | 说明 |
 | --- | --- |
@@ -480,7 +589,7 @@ TOKEN='YOUR_LOGIN_TOKEN'
 
 ### 使用记录 {#key-history}
 
-`GET /api/regKey/history` · `reg-key:query`
+`GET /api/regKey/history` · 登录会话用 `reg-key:query`，API 密钥用 `reg-key:history`
 
 必填查询参数 `regKeyId`（整数）。返回使用该码注册的用户邮箱和注册时间。
 
@@ -496,7 +605,7 @@ TOKEN='YOUR_LOGIN_TOKEN'
 
 ## 服务端集成 {#public-api}
 
-`/api/public/*` 使用**站点级令牌**，可跨用户查询邮件和创建用户。普通收发信请使用前面的[登录令牌](#login)。
+`/api/public/*` 使用独立的**站点级令牌** `$PUBLIC_TOKEN`，可跨用户查询邮件和创建用户。新脚本建议先确认[按接口授权的 API 密钥](#api-keys)能否满足需求。
 
 ### 生成站点令牌 {#public-token}
 
@@ -544,10 +653,12 @@ PUBLIC_TOKEN='YOUR_SITE_TOKEN'
 | `code` | 处理方式 |
 | --- | --- |
 | `400` | 检查参数格式、ID 数组、时间范围或 Turnstile 验证结果 |
-| `401` | 核对令牌类型和请求头。登录会话失效时重新登录 |
-| `403` | 检查 `permKeys`、角色可用域名、站点发信开关和额度 |
+| `401` | 检查请求头。会话过期请重新登录，API 密钥请核对是否已停用、过期、轮换或撤销 |
+| `403` | 核对会话权限或密钥授权的方法和路径、站点开关、域名与额度。Passkey 验证失败时回到绑定站点重新验证 |
 | `404` | 邮件不可见、回收记录已过期或分享已失效 |
-| `409` | 清理预览缺失、过期或与条件不符，重新预览 |
+| `409` | 刷新密钥版本或检查登录设置和凭证数量限制。清理预览失效时重新预览 |
+| `410` | 旧版 `/api/api-key/passkey/` 下的 `registerOptions`、`register`、`remove` 已停用，改用[个人通行密钥](#passkeys) |
+| `428` | 站长缺少可确认该操作的凭证，请在「账户与安全」中添加、迁移或启用通行密钥 |
 | `429` | 请求过于频繁，按 `message` 提示稍后再试 |
 | `501` | 业务校验未通过，例如邮箱已被使用。按 `message` 修正请求 |
 | `500`、`502` | 查看 `message` 和主站日志，核对数据库、KV 绑定和上游服务 |

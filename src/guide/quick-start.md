@@ -36,9 +36,15 @@ K-Mail 是基于 [Cloud Mail](https://github.com/maillab/cloud-mail) 和 [Xi-Mai
 ## 让第一封邮件到达
 
 1. 在 **管理中心 → 系统设置 → 邮箱域名** 确认收信后缀。
-2. 给每个后缀[启用 Email Routing](./mail)，将 Catch-all 目标设为接收该域名的 Worker。
+2. 为每个后缀[配置 Email Routing](./mail)，将适用的规则指向收信 Worker。Zone 根域可用 Catch-all，父 Zone 下的子域按完整收件地址配置。
 3. 创建一个测试邮箱，从**站外邮箱**发一封带小附件的邮件。确认列表出现新邮件、正文可读、附件可下载。
 
 ::: tip 为什么要用站外邮箱？
 K-Mail 可以直接投递站内邮件。同一站点的两个邮箱互发成功，不能证明外部 MX 和邮件路由配置正确。
 :::
+
+## 收到第一封邮件后
+
+- 在[邮箱工作台](./workbench)查看全部收件、组合搜索、翻译邮件和恢复误删的邮件。
+- 确定长期使用的 HTTPS 网址后，在「账户与安全」[添加通行密钥](./passkeys#login)。站长还可为脚本[签发 API 密钥](./passkeys#api-keys)。
+- 要向其他站点发信，请[配置发信服务](./mail#sending)。在[管理中心](./admin)查看各域名的收件量和投递结果。

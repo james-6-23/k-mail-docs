@@ -1,6 +1,6 @@
 ---
 layout: home
-title: K-Mail · Deployment and migration
+title: K-Mail · Deployment, usage and migration
 titleTemplate: false
 hero:
   name: K-Mail
@@ -40,4 +40,14 @@ features:
     details: Set up routing and an outbound provider, then test your first external message.
     link: /en/guide/mail
     linkText: Connect your domain
+  - icon: { src: /inbox.svg, alt: '' }
+    title: Workbench
+    details: Manage multiple addresses, find codes and links, translate messages and recover deleted mail.
+    link: /en/guide/workbench
+    linkText: Use the workbench
+  - icon: { src: /key.svg, alt: '' }
+    title: Passkeys & API keys
+    details: Sign in with a passkey, approve owner actions and set API scopes and expiration dates for each app.
+    link: /en/guide/passkeys
+    linkText: Manage keys
 ---

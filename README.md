@@ -4,6 +4,9 @@
 
 这里是 [K-Mail](https://github.com/james-6-23/k-mail) 的独立中英文文档仓库。K-Mail 基于 [Cloud Mail](https://github.com/maillab/cloud-mail) 和 [Xi-Mail](https://github.com/PastKing/xi-mail) 开发。VitePress 构建静态页面和 Markdown 提示词，Cloudflare Workers 只托管 `.vitepress/dist/`，不需要邮箱 API、D1 或 KV。
 
+- [邮箱工作台](https://k-mail-docs.kyx03.org/guide/workbench) · [通行密钥与 API 密钥](https://k-mail-docs.kyx03.org/guide/passkeys) · [管理中心](https://k-mail-docs.kyx03.org/guide/admin)
+- [域名与邮件收发](https://k-mail-docs.kyx03.org/guide/mail) · [收信子服务器](https://k-mail-docs.kyx03.org/guide/sub-worker) · [更新与回退](https://k-mail-docs.kyx03.org/guide/update)
+
 可以将[迁移助手](https://k-mail-docs.kyx03.org/prompt.md)或[新站部署提示词](https://k-mail-docs.kyx03.org/prompts/deploy.md)直接交给能够读取网址的 Agent。
 
 - [Cloud Mail / K-Mail 原库升级](https://k-mail-docs.kyx03.org/guide/migration#upgrade) · [升级提示词](https://k-mail-docs.kyx03.org/prompts/upgrade.md)

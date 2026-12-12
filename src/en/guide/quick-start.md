@@ -33,6 +33,14 @@ You can also give the [deployment prompt](./agent) to an AI agent with local acc
 
 ## Test the first delivery
 
-Confirm the suffix under **System Settings → Mail Domains**, [connect Email Routing](./mail) and create a test mailbox. Send a message with a small attachment from an unrelated external provider. Check that the inbox updates and the attachment opens.
+Confirm the suffix under **System Settings → Mail Domains** and [configure Email Routing](./mail) to send mail to the receiving Worker. Use Catch-all at the zone apex or individual address rules for subdomains added under a parent zone.
+
+Create a test mailbox and send it a message with a small attachment from an unrelated external provider. Check that the inbox updates and the attachment opens.
 
 Local delivery between K-Mail addresses does not test public MX records or Cloudflare Email Routing.
+
+## After the first delivery
+
+- Use the [workbench](./workbench) to see all inboxes, combine search terms, translate mail and recover deleted messages.
+- Once you have a permanent HTTPS address, [add a passkey](./passkeys#login) under Account & Security. Site owners can also [issue API keys](./passkeys#api-keys) for scripts.
+- To send external mail, [configure a provider](./mail#sending). Check receiving domains and delivery status in [Admin](./admin).

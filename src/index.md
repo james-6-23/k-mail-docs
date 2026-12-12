@@ -1,6 +1,6 @@
 ---
 layout: home
-title: K-Mail · 部署与迁移指南
+title: K-Mail · 部署、使用与迁移指南
 titleTemplate: false
 hero:
   name: K-Mail
@@ -40,4 +40,14 @@ features:
     details: 配置邮件路由、域名后缀与发信服务，测试第一封站外来信。
     link: /guide/mail
     linkText: 接通邮箱
+  - icon: { src: /inbox.svg, alt: '' }
+    title: 邮箱工作台
+    details: 管理多个地址，查找验证码和操作链接，翻译邮件或从回收站恢复误删的邮件。
+    link: /guide/workbench
+    linkText: 使用工作台
+  - icon: { src: /key.svg, alt: '' }
+    title: 通行密钥与 API 密钥
+    details: 用 Passkey 登录和确认站长操作，为每个应用设置 API 权限和有效期。
+    link: /guide/passkeys
+    linkText: 管理密钥
 ---

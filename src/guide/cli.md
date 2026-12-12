@@ -36,10 +36,15 @@ id = "实际的 KV ID"
 
 本地文件由 Git 忽略。`pnpm run deploy` 优先选择它；直接调用 `wrangler` 时，需手动指定相同的 `--config`。
 
+### 复用旧配置时检查静态资源 {#assets}
+
+对照当前 `mail-worker/wrangler.toml`，将本地配置中已有的 `[assets]` 下的 `not_found_handling` 改为 `"none"`。保留 `directory`、`binding` 和 `run_worker_first`。构建产物里的 `_redirects` 会把 `/login` 和 `/share` 交给首页处理。已经下线的 `/assets/` 脚本应返回 404，返回首页 HTML 会导致工作台或管理页面加载失败。
+
 ## 检查与发布
 
 ```sh
 pnpm --filter mail-web run typecheck
+pnpm --filter mail-web run test
 pnpm test
 pnpm run build
 pnpm run deploy

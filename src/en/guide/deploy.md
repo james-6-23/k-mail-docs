@@ -42,8 +42,9 @@ Check **Bindings** on the Worker. Keep the following binding names even if you u
 | `ws` | Durable Object `MailHub` | Live notifications |
 | `assets` | Static Assets | Web interface |
 | `r2` | Optional R2 bucket | Files and backgrounds |
+| `ai` | Workers AI | Optional [translation service](./admin#translate), usable alongside other providers |
 
-Record the actual D1 and KV IDs for future updates. To open the site at `mail.example.com`, use **Settings → Domains & Routes → Add → Custom Domain**.
+Verify the hourly trigger (`0 * * * *`) for [expired mail cleanup](./admin#retention) and sub-server pulls. Record the actual D1 and KV IDs for future updates. To open the site at `mail.example.com`, use **Settings → Domains & Routes → Add → Custom Domain**.
 
 ## 4. Initialize the database {#init}
 

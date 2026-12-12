@@ -42,8 +42,9 @@
 | `ws` | Durable Object `MailHub` | 新邮件实时通知 |
 | `assets` | Static Assets | K-Mail 网页 |
 | `r2` | R2，可选 | 附件与背景图 |
+| `ai` | Workers AI | [邮件翻译](./admin#translate)的可选服务，可与其他接口搭配使用 |
 
-首次部署后记下实际 D1 和 KV 的 ID。若要使用 `mail.example.com` 访问网页，在 **Settings → Domains & Routes → Add → Custom Domain** 中添加。
+确认主站每小时执行一次定时任务（`0 * * * *`），用于[清理到期邮件](./admin#retention)和拉取子站积压。首次部署后记下实际 D1 和 KV 的 ID。若要使用 `mail.example.com` 访问网页，在 **Settings → Domains & Routes → Add → Custom Domain** 中添加。
 
 ## 4. 初始化数据库 {#init}
 
