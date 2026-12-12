@@ -12,12 +12,14 @@ function navigation(en: boolean): DefaultTheme.Config {
   const start = page('quick-start', '快速开始', 'Quick start')
   const dashboard = page('deploy', '控制台部署', 'Cloudflare dashboard')
   const migration = page('migration', '迁移指南', 'Migration')
+  const api = { text: t('API 文档', 'API reference'), link: `${base}api/api-doc` }
   const agent = page('agent', 'Agent 提示词', 'Agent prompts')
   return {
     nav: [
       { text: t('首页', 'Home'), link: base },
       { text: t('部署指南', 'Deployment'), link: start.link, activeMatch: '/guide/(quick-start|deploy|cli|actions|mail|sub-worker|faq)' },
       { ...migration, activeMatch: '/guide/(migration|xi-mail|update)' },
+      api,
       agent,
     ],
     sidebar: [
@@ -30,6 +32,7 @@ function navigation(en: boolean): DefaultTheme.Config {
         text: t('邮箱配置', 'Mail setup'),
         items: [page('mail', '域名与邮件收发', 'Domains & delivery'), page('sub-worker', '收信子服务器', 'Receiving sub-servers')],
       },
+      { text: t('开发者', 'Developers'), items: [api] },
       {
         text: t('迁移与维护', 'Migration & maintenance'),
         items: [
@@ -74,6 +77,7 @@ for (const lang of ['zh', 'en'] as const) {
 
 export default defineConfig({
   srcDir: 'src',
+  srcExclude: ['api/examples.md'],
   cleanUrls: true,
   title: 'K-Mail',
   lang: 'zh-CN',

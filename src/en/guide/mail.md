@@ -16,14 +16,17 @@ If `mail.example.com` is your website and `hello@example.com` is the inbox, conf
 
 Create `hello@example.com` in K-Mail and test from an external provider. Check mailbox expiration, receiving settings, blocklists and the user’s permitted domains. Do not route mail to the `k-mail-docs` documentation Worker.
 
-## Send external messages
+## Send external messages {#sending}
 
 | Service | Configuration |
 | --- | --- |
-| Resend | Verify the sending domain in Resend and add its API key under **System Settings → Mail Engine → Resend Token** |
+| Sendflare | Verify the sending domain in Sendflare and add a Sendflare token for it under **System Settings → Mail Engine → Delivery Provider Credentials** |
 | Cloudflare Email Sending | Verify and enable a sending domain and configure a `send_email` binding named `email`. In Actions set `EMAIL=true` |
+| Resend | Verify the sending domain in Resend and add a Resend token for it under **System Settings → Mail Engine → Delivery Provider Credentials** |
 
-K-Mail prefers `email` if it is bound. `forward` only handles forwarding. Check the sending switch, role permissions and quotas too.
+K-Mail uses Sendflare if configured for the sending domain, then the `email` binding if available, then the domain’s Resend token. It does not retry failed sends with a different provider. `forward` only handles forwarding.
+
+Enable sending and check the role’s external mail permissions and remaining quota. For scripts, see the cURL examples for [listing messages](../api/api-doc#email-list) and [sending mail](../api/api-doc#send).
 
 ## File storage
 

@@ -55,6 +55,9 @@
 .VPHome .VPFeature .VPImage { width: 44px; height: 44px; margin-bottom: 17px; }
 .vp-doc :not(pre) > code { overflow-wrap: anywhere; }
 .vp-doc td, .vp-doc th { line-height: 1.65; }
+.api-reference .vp-doc :is(td, th) { padding-inline: 10px; }
+.api-reference .vp-doc td > code { overflow-wrap: normal; }
+.api-reference .vp-doc td:last-child { min-width: 13rem; }
 .vp-doc .custom-block { border-radius: 12px; }
 .vp-doc .deploy-link {
   display: inline-flex;

@@ -18,14 +18,17 @@
 在邮箱工作台创建 `hello@example.com`，从另一个邮件服务发信。新邮件应出现在对应收件箱。检查角色的可用域名、收件开关、黑名单和地址有效期。不要把邮件发给 `k-mail-docs` 文档站。
 :::
 
-## 配置站外发信
+## 配置站外发信 {#sending}
 
 | 服务 | 做法 |
 | --- | --- |
-| Resend | 在 Resend 验证发件域名，再到 **系统设置 → 邮件设置 → Resend Token** 为该域名配置 API 密钥 |
+| Sendflare | 在 Sendflare 验证发件域名，再到 **系统设置 → 邮件设置 → 发件服务商凭据** 为该域名添加 Sendflare Token |
 | Cloudflare Email Sending | 验证并启用发信域名，在发布配置中启用名为 `email` 的 `send_email` 绑定；Actions 使用 `EMAIL=true` |
+| Resend | 在 Resend 验证发件域名，再到 **系统设置 → 邮件设置 → 发件服务商凭据** 为该域名添加 Resend Token |
 
-程序优先使用 `email` 绑定。`forward` 用于转发，不能代替 `email`。还需启用 **邮件发送**，检查角色是否允许外发以及剩余额度。
+站外发信优先使用发件域名配置的 Sendflare，其次是 `email` 绑定，最后是该域名的 Resend。发送失败不会自动换服务商重发。`forward` 用于转发，不能代替 `email`。
+
+启用 **邮件发送**，检查角色是否允许外发以及剩余额度。要用脚本收发邮件，参见 [查询邮件](../api/api-doc#email-list)和[发送邮件](../api/api-doc#send)的 cURL 示例。
 
 ## 配置文件存储
 

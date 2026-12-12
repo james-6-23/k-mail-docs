@@ -1,6 +1,6 @@
 # K-Mail 文档站
 
-[在线文档](https://k-mail-docs.kyx03.org/) · [部署教程](https://k-mail-docs.kyx03.org/guide/deploy) · [迁移指南](https://k-mail-docs.kyx03.org/guide/migration) · [Agent 提示词](https://k-mail-docs.kyx03.org/guide/agent)
+[在线文档](https://k-mail-docs.kyx03.org/) · [部署教程](https://k-mail-docs.kyx03.org/guide/deploy) · [迁移指南](https://k-mail-docs.kyx03.org/guide/migration) · [API 文档](https://k-mail-docs.kyx03.org/api/api-doc) · [Agent 提示词](https://k-mail-docs.kyx03.org/guide/agent)
 
 这里是 [K-Mail](https://github.com/james-6-23/k-mail) 的独立中英文文档仓库。K-Mail 基于 [Cloud Mail](https://github.com/maillab/cloud-mail) 和 [Xi-Mail](https://github.com/PastKing/xi-mail) 开发。VitePress 构建静态页面和 Markdown 提示词，Cloudflare Workers 只托管 `.vitepress/dist/`，不需要邮箱 API、D1 或 KV。
 
@@ -36,6 +36,7 @@ pnpm run deploy
 ## 内容维护
 
 - `src/guide/` 和 `src/en/guide/`：中英文指南。新增页面时同步维护 `.vitepress/config.mts` 中的导航。
+- `src/api/api-doc.md` 和 `src/en/api/api-doc.md`：中英文 API 文档。两页通过 `@include` 共用 `src/api/examples.md` 中的 cURL 和 JSON 示例，示例文件不单独生成页面。
 - `.vitepress/prompts.ts`：Agent 提示词的唯一来源。构建生成 `/prompt.md`（迁移助手）、`/prompts/{deploy,move,upgrade,xi-mail,convert}.md` 及对应的 `/en/` 版本。`x-mail.md` 是 `xi-mail.md` 的同内容别名。
 - `.vitepress/theme/AgentPrompt.vue`：任务选择、复制文本、复制链接和预览。`src/public/_headers` 设置 Markdown 的响应类型。
 - `src/public/` 中的文件会原样公开，请只存放可公开的站点资源。
